@@ -2,8 +2,6 @@
 
 A realistic, hybrid live-and-simulated 3D digital twin of Srinagar International Airport (VISR).
 
-Tiny VISR is an independent project inspired by the architecture and simulation concepts of [Tiny BLR](https://github.com/notacp/tiny-blr). It will adapt the approach to the publicly documented civil-airport environment at Srinagar.
-
 ## Project goals
 
 - Render a realistic, navigable 3D representation of the civil airport.
@@ -47,10 +45,6 @@ See:
 - [OpenStreetMap geometry import workflow](docs/osm-geometry-import.md)
 - [VISR Overpass extraction query](queries/visr-aeroway.overpassql)
 - [Airport reference dataset](data/airport.json)
-
-## Licensing
-
-The project will maintain clear provenance for all reused code, datasets, textures, models and map data. Any code adapted from Tiny BLR must retain the applicable copyright and GPL-2.0-or-later obligations. OpenStreetMap-derived data requires appropriate ODbL attribution and compliance.
 
 ## Run locally
 
