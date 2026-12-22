@@ -52,11 +52,21 @@ export function createAirportScene(container, onFrame) {
       const mat = mats[kind];
       if (!mat || points.length < 2) continue;
       const p = points.map(q => new THREE.Vector2(q.x * K, q.z * K));
-      if (kind === "runway" || kind === "taxiway") {
+      const closed = p.length > 3 && p[0].distanceTo(p[p.length - 1]) < 0.5;
+      if ((kind === "runway" || kind === "taxiway") && closed) {
+        // OSM commonly stores runway/taxiway surfaces as closed area ways.
+        // Fill the mapped footprint rather than drawing thick bars along its outline.
+        const shape = new THREE.Shape(p.slice(0, -1).map(v => new THREE.Vector2(v.x, -v.y)));
+        const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat);
+        mesh.rotation.x = -Math.PI / 2;
+        mesh.position.y = kind === "runway" ? 0.12 : 0.08;
+        scene.add(mesh);
+      } else if (kind === "runway" || kind === "taxiway") {
+        // Open OSM ways are treated as centreline candidates with conservative widths.
         const width = kind === "runway" ? 4.6 : 1.8, y = kind === "runway" ? 0.12 : 0.08;
         for (let i = 1; i < p.length; i++) {
           const d = p[i].clone().sub(p[i - 1]), c = p[i].clone().add(p[i - 1]).multiplyScalar(0.5);
-          const m = new THREE.Mesh(new THREE.BoxGeometry(d.length() + width * 0.3, 0.1, width), mat);
+          const m = new THREE.Mesh(new THREE.BoxGeometry(d.length(), 0.1, width), mat);
           m.position.set(c.x, y, c.y);
           m.rotation.y = -Math.atan2(d.y, d.x);
           scene.add(m);
