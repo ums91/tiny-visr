@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#081522" />
+    <meta name="description" content="Tiny VISR — an experimental 3D digital twin of Srinagar International Airport." />
+    <title>Tiny VISR · Srinagar Airport</title>
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="Tiny VISR home">
+          <span class="brand-mark">TV</span>
+          <span><strong>TINY VISR</strong><small>SRINAGAR · INDIA</small></span>
+        </a>
+        <div class="top-status"><span class="pulse"></span><span>SIMULATION PREVIEW</span></div>
+        <button id="view-reset" class="icon-button" type="button" title="Reset camera">RESET VIEW</button>
+      </header>
+
+      <main class="workspace">
+        <section class="viewport" aria-label="3D airport preview">
+          <div id="scene" class="scene"></div>
+          <div class="scene-label"><span>VISR</span><span>3D AIRFIELD PREVIEW</span></div>
+          <div class="scene-help">DRAG TO ORBIT <i>·</i> SCROLL TO ZOOM <i>·</i> RIGHT-DRAG TO PAN</div>
+          <div class="geometry-note">SCHEMATIC PLACEHOLDER GEOMETRY · NOT FOR NAVIGATION</div>
+        </section>
+
+        <aside class="sidebar">
+          <div class="eyebrow">AIRPORT DIGITAL TWIN</div>
+          <h1>Srinagar<br /><span>International</span></h1>
+          <p class="intro">A live + simulated 3D airfield experience. This early build uses clearly labelled demo traffic while verified airport geometry and live data sources are prepared.</p>
+
+          <div class="metric-grid">
+            <article class="metric"><span>TRAFFIC</span><strong id="traffic-count">03</strong><small>SIMULATED</small></article>
+            <article class="metric"><span>LIVE TRACKS</span><strong>00</strong><small>NOT CONNECTED</small></article>
+            <article class="metric"><span>WEATHER</span><strong>—</strong><small>AWAITING FEED</small></article>
+            <article class="metric"><span>VISIBILITY</span><strong>—</strong><small>AWAITING FEED</small></article>
+          </div>
+
+          <div class="section-heading"><span>TRAFFIC MONITOR</span><span class="tag simulated">SIMULATED</span></div>
+          <div id="traffic-list" class="traffic-list"></div>
+
+          <div class="legend">
+            <div class="section-heading"><span>TRACK PROVENANCE</span></div>
+            <p><i class="dot observed"></i> Observed · ADS-B / verified source</p>
+            <p><i class="dot predicted"></i> Predicted · interpolated position</p>
+            <p><i class="dot simulated"></i> Simulated · generated demo traffic</p>
+          </div>
+          <footer>EXPERIMENTAL PROJECT <span>v0.1.0</span></footer>
+        </aside>
+      </main>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
