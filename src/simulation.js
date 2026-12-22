@@ -1,20 +1,12 @@
-const DEMO_TRAFFIC = [
-  { id: "TVR101", type: "A320", airline: "DEMO AIR", color: 0x77d7ff, route: "APRON → RUNWAY" },
-  { id: "TVR202", type: "B738", airline: "DEMO AIR", color: 0xffc878, route: "TAXIWAY → APRON" },
-  { id: "TVR303", type: "ATR72", airline: "DEMO CONNECT", color: 0xb8a2ff, route: "PARKING → TAXIWAY" }
-];
+import { toLocal } from "./airfield.js";
 
-export function createDemoTraffic() {
-  return DEMO_TRAFFIC.map((item, index) => ({
-    ...item,
-    provenance: "simulated",
-    phase: index * 2.1,
-    speed: 0.12 + index * 0.025
-  }));
-}
-
-export function updateDemoTraffic(traffic, elapsed) {
-  for (const aircraft of traffic) {
-    aircraft.phase = (aircraft.phase + elapsed * aircraft.speed) % (Math.PI * 2);
-  }
+// Demo only: loops along the line between the published runway 13/31 thresholds.
+const A = toLocal(33.9991667, 74.76), B = toLocal(33.9752778, 74.7875);
+export function demoAircraft(now) {
+  return [0, 0.5].map((offset, i) => {
+    const k = (now / 90000 + offset) % 1;
+    return { key: `demo${i}`, id: `DEMO${i + 1}`, type: "A320", state: "simulated",
+      x: A.x + (B.x - A.x) * k, y: 0, z: A.z + (B.z - A.z) * k,
+      heading: Math.atan2(B.x - A.x, -(B.z - A.z)) };
+  });
 }
