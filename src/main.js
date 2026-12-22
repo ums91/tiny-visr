@@ -6,15 +6,7 @@ import { demoAircraft } from "./simulation.js";
 
 const $ = id => document.getElementById(id);
 const tracks = new Map();
-let live = false, listed = 0;
-
-const airport = createAirportScene($("scene"), now => {
-  const list = live
-    ? [...tracks].flatMap(([key, t]) => { const s = sample(t, now - DELAY); return s ? [{ key, id: t.id, type: t.type, ...s }] : []; })
-    : demoAircraft(now);
-  airport.setAircraft(list);
-  if (now - listed > 1000) { listed = now; render(list); }
-});
+let live = false, listed = 0, airport = null;
 
 function render(list) {
   $("traffic-count").textContent = list.length;
@@ -45,18 +37,45 @@ async function poll() {
 async function weather() {
   try {
     const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${ARP.lat}&longitude=${ARP.lon}&current=temperature_2m,wind_speed_10m,visibility&wind_speed_unit=kn`);
+    if (!r.ok) throw new Error(`Weather ${r.status}`);
     const { current: c } = await r.json();
+    if (!c) throw new Error("Weather response has no current conditions");
     $("temp").textContent = `${Math.round(c.temperature_2m)}°`;
     $("wind").textContent = Math.round(c.wind_speed_10m);
     $("vis").textContent = (c.visibility / 1000).toFixed(1);
-  } catch { $("temp").textContent = $("wind").textContent = $("vis").textContent = "—"; }
+  } catch {
+    $("temp").textContent = $("wind").textContent = $("vis").textContent = "—";
+  }
   setTimeout(weather, 600000);
 }
 
-loadAirfield()
-  .then(ways => { airport.setAirfield(ways); $("map-note").textContent = "OPENSTREETMAP GEOMETRY · NOT FOR NAVIGATION"; })
-  .catch(() => { $("map-note").textContent = "MAP UNAVAILABLE · RELOAD TO RETRY"; });
-$("view-reset").addEventListener("click", () => airport.reset());
-window.addEventListener("pagehide", () => airport.dispose(), { once: true });
+// Start independent data services before WebGL setup. A renderer failure must
+// never leave the whole dashboard stuck at CONNECTING.
 poll();
 weather();
+
+try {
+  airport = createAirportScene($("scene"), now => {
+    const list = live
+      ? [...tracks].flatMap(([key, t]) => { const s = sample(t, now - DELAY); return s ? [{ key, id: t.id, type: t.type, ...s }] : []; })
+      : demoAircraft(now);
+    airport?.setAircraft(list);
+    if (now - listed > 1000) { listed = now; render(list); }
+  });
+} catch (error) {
+  console.error("Tiny VISR 3D renderer failed to initialize:", error);
+  $("map-note").textContent = "3D VIEW UNAVAILABLE · DATA SERVICES STILL RUNNING";
+}
+
+loadAirfield()
+  .then(ways => {
+    airport?.setAirfield(ways);
+    if (airport) $("map-note").textContent = "OPENSTREETMAP GEOMETRY · NOT FOR NAVIGATION";
+  })
+  .catch(error => {
+    console.error("Tiny VISR airfield geometry failed to load:", error);
+    $("map-note").textContent = "MAP UNAVAILABLE · RELOAD TO RETRY";
+  });
+
+$("view-reset").addEventListener("click", () => airport?.reset());
+window.addEventListener("pagehide", () => airport?.dispose(), { once: true });
