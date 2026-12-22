@@ -1,7 +1,7 @@
 # Tiny VISR
 
 A realistic, hybrid live-and-simulated 3D digital twin of Srinagar International Airport (VISR).
-https://github.com/ums91/tiny-visr/actions/runs/51000387091/job/157452068824
+https://ums91.github.io/tiny-visr/
 
 ## Project goals
 
