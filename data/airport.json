@@ -17,38 +17,103 @@
       "designator": "13/31",
       "lengthM": 3658,
       "widthM": 46,
-      "surface": "Asphalt",
+      "surface": "Asphalt; eAIP notes concrete surface for the first 274 m in each directional row",
       "trueBearingDeg": 136,
       "thresholds": {
-        "13": { "latitude": 33.9991667, "longitude": 74.76 },
-        "31": { "latitude": 33.9752778, "longitude": 74.7875 }
+        "13": {
+          "latitude": 33.9991667,
+          "longitude": 74.76
+        },
+        "31": {
+          "latitude": 33.9752778,
+          "longitude": 74.7875
+        }
       },
       "source": "AAI eAIP India, VISR AD 2.12",
-      "verified": true
+      "verified": true,
+      "geometryStatus": "published-threshold-reference-only",
+      "notes": [
+        "Threshold coordinates are not surveyed pavement-corner coordinates.",
+        "The eAIP AD 2.12 notes the first 274 m of runway surface as concrete in each directional row; do not invent a detailed pavement polygon from this note."
+      ]
     }
   ],
   "taxiwayLinks": [
-    { "designator": "D", "publishedName": "LINK D", "widthM": 23, "surface": "Concrete", "geometryStatus": "not-mapped" },
-    { "designator": "D1", "publishedName": "LINK D1", "widthM": 23, "surface": "Concrete", "geometryStatus": "not-mapped" },
-    { "designator": "G", "publishedName": "LINK G", "widthM": 15, "surface": "Asphalt", "geometryStatus": "not-mapped" },
-    { "designator": "H", "publishedName": "LINK H", "widthM": 42, "surface": "Asphalt", "geometryStatus": "not-mapped" },
-    { "designator": "J", "publishedName": "LINK J", "widthM": 15, "surface": "Concrete", "geometryStatus": "not-mapped" },
-    { "designator": "K", "publishedName": "LINK K", "widthM": 15, "surface": "Asphalt", "geometryStatus": "not-mapped" }
+    {
+      "designator": "D",
+      "publishedName": "LINK D",
+      "widthM": 23,
+      "surface": "Concrete",
+      "geometryStatus": "not-mapped"
+    },
+    {
+      "designator": "D1",
+      "publishedName": "LINK D1",
+      "widthM": 23,
+      "surface": "Concrete",
+      "geometryStatus": "not-mapped"
+    },
+    {
+      "designator": "G",
+      "publishedName": "LINK G",
+      "widthM": 15,
+      "surface": "Asphalt",
+      "geometryStatus": "not-mapped"
+    },
+    {
+      "designator": "H",
+      "publishedName": "LINK H",
+      "widthM": 42,
+      "surface": "Asphalt",
+      "geometryStatus": "not-mapped"
+    },
+    {
+      "designator": "J",
+      "publishedName": "LINK J",
+      "widthM": 15,
+      "surface": "Concrete",
+      "geometryStatus": "not-mapped"
+    },
+    {
+      "designator": "K",
+      "publishedName": "LINK K",
+      "widthM": 15,
+      "surface": "Asphalt",
+      "geometryStatus": "not-mapped"
+    }
   ],
   "stands": {
     "count": 9,
-    "standNumbers": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    "standNumbers": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
     "positionGeometryStatus": "not-mapped",
     "source": "AAI eAIP India, VISR AD 2.23"
   },
   "provenance": {
     "primarySource": "https://aim-india.aai.aero.in/eaip/eaip-v2-05-2025/eAIP/IN-AD%202.1VISR-en-GB.html",
-    "sourceSections": ["AD 2.2", "AD 2.8", "AD 2.12", "AD 2.23"],
+    "sourceSections": [
+      "AD 2.2",
+      "AD 2.8",
+      "AD 2.12",
+      "AD 2.23"
+    ],
+    "candidateSpatialSource": "https://ifatc.org/airport/VISR/",
+    "candidateSpatialSourceLicense": "OpenStreetMap contributors, ODbL; IFATC page reports extraction 2026-11-18",
     "retrievedDate": "2026-12-22",
     "notes": [
       "Published aeronautical data is reference information, not a substitute for current official AIP amendments or NOTAMs.",
       "Threshold coordinates are stored as published; they are not surveyed pavement-corner coordinates.",
       "Taxiway dimensions and stand suitability are published attributes only; their exact spatial geometry has not yet been verified.",
+      "IFATC's OSM-derived taxiway labels are a discovery lead only and have not been imported or validated.",
       "Do not use this dataset for navigation, flight operations, or safety-critical decisions."
     ]
   }
