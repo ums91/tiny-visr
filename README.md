@@ -38,16 +38,19 @@ Simulated or predicted information must never be presented as confirmed operatio
 
 ## Repository status
 
-This repository is at the initial planning stage. Airport geometry, stand coordinates, taxiway topology, data-provider coverage and deployment constraints must be verified before operational simulation is implemented.
+The initial Vite/Three.js application scaffold and GitHub Pages workflow are in place. Phase 1 is focused on airport geometry research and provenance. The reference dataset currently contains published airport attributes and runway threshold references; runway pavement corners, taxiway centrelines, apron boundaries, stand positions and terminal geometry remain unmapped or unverified.
 
 See:
 - [Architecture](docs/architecture.md)
 - [Implementation roadmap](docs/roadmap.md)
+- [Airport geometry source register](docs/airport-geometry.md)
+- [OpenStreetMap geometry import workflow](docs/osm-geometry-import.md)
+- [VISR Overpass extraction query](queries/visr-aeroway.overpassql)
+- [Airport reference dataset](data/airport.json)
 
 ## Licensing
 
 The project will maintain clear provenance for all reused code, datasets, textures, models and map data. Any code adapted from Tiny BLR must retain the applicable copyright and GPL-2.0-or-later obligations. OpenStreetMap-derived data requires appropriate ODbL attribution and compliance.
-
 
 ## Run locally
 
