@@ -18,8 +18,10 @@ export function ingest(tracks, list, now = Date.now()) {
     t.id = a.flight?.trim() || a.r || a.hex;
     t.type = a.t ?? "Unknown type";
     const ground = a.alt_baro === "ground";
+    // Ground reports carry a string altitude; never run it through numeric conversion.
+    const altitudeFt = ground ? 0 : Number(a.alt_geom ?? a.alt_baro ?? 5487);
+    const alt = ground ? 0 : Math.max(0, altitudeFt - 5487) * 0.3048;
     if (!t.fixes.length || at > t.fixes.at(-1).at + 500) {
-      const alt = ground ? 0 : Math.max(0, (a.alt_geom ?? a.alt_baro ?? 5487) - 5487) * 0.3048;
       t.fixes.push({ ...toLocal(a.lat, a.lon), y: alt, at, ground, speed: (a.gs ?? 0) * 0.5144, track: a.track ?? a.true_heading });
       t.fixes = t.fixes.slice(-20);
     }
