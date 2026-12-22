@@ -1,6 +1,7 @@
 # Tiny VISR
 
 A realistic, hybrid live-and-simulated 3D digital twin of Srinagar International Airport (VISR).
+https://github.com/ums91/tiny-visr/actions/runs/51000387091/job/157452068824
 
 ## Project goals
 
@@ -62,7 +63,3 @@ Create a production build with `npm run build`; preview it with `npm run preview
 The first application scaffold includes a responsive Three.js scene, orbit/pan/zoom camera controls, a schematic runway/taxiway/apron/terminal layout, and three generated aircraft tracks. Every aircraft in this preview is explicitly marked **SIMULATED**.
 
 **Important:** the current airfield geometry is illustrative only. It is not a surveyed representation of Srinagar Airport and must not be used for navigation, operational planning, or flight-safety decisions. Verified airport geometry and provenance will be added before realistic routing is enabled.
-
-## Deployment
-
-The GitHub Actions workflow in `.github/workflows/pages.yml` builds the Vite application and deploys `dist/` to GitHub Pages on pushes to `main`. In repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions** if it is not already configured.
