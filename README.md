@@ -65,15 +65,10 @@ The first application scaffold includes a responsive Three.js scene, orbit/pan/z
 **Important:** the current airfield geometry is illustrative only. It is not a surveyed representation of Srinagar Airport and must not be used for navigation, operational planning, or flight-safety decisions. Verified airport geometry and provenance will be added before realistic routing is enabled.
 
 
-## LAN aircraft feed (local network)
+## Free live ADS-B feed
 
-To use the HTML aircraft table at `http://192.168.1.141/ac-list.php`, run Tiny VISR's LAN server on the machine that can reach that page. The server proxies the page on the same origin, avoiding browser CORS and HTTPS mixed-content restrictions.
+Tiny VISR uses the public adsb.lol feed through a small Cloudflare Worker because GitHub Pages cannot proxy external APIs and the provider API is not directly browser-readable in all deployments. No Flightradar24 token or paid subscription is required.
 
-1. Install Node.js 22+ on the LAN host and get this repository there.
-2. Build the app: `npm install && npm run build`.
-3. Start the LAN server: `npm run start:lan`.
-4. On devices connected to the same Wi-Fi, open `http://192.168.1.141:4173/tiny-visr/`.
+See [Cloudflare Worker deployment instructions](worker/README.md). The anonymous adsb.lol tier currently documents 500 requests/day per IP; Tiny VISR polls every 180 seconds to stay within that allowance for one active viewer. Coverage around Srinagar depends on volunteer receiver availability.
 
-By default the proxy reads `http://127.0.0.1/ac-list.php` on the same host. If the aircraft page is hosted elsewhere, set `LOCAL_ADSB_URL` to its reachable URL before starting the server (for example, `LOCAL_ADSB_URL=http://192.168.1.141/ac-list.php npm run start:lan`).
-
-The HTML table must have recognisable column headings for latitude and longitude. Hex, callsign, altitude, track and airspeed headings are mapped when present. The local server is intended for a trusted LAN only; do not expose port 4173 to the public internet or forward it through your router. GitHub Pages continues to use the public ADS-B fallback because it cannot reach a private LAN address.
+ADS-B data is provided by adsb.lol under ODbL 1.0. This project is experimental and not for navigation or operational use.
