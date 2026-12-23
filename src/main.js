@@ -14,7 +14,9 @@ function render(list) {
   $("traffic-list").replaceChildren(...list.map(a => {
     const row = document.createElement("article"), name = document.createElement("div"), tag = document.createElement("span");
     row.className = "traffic-row";
-    name.textContent = `${a.id} · ${a.type}`;
+    name.textContent = a.airline && a.airline !== "Unidentified"
+      ? `${a.airline} · ${a.id} · ${a.type}`
+      : `${a.id} · ${a.type}`;
     tag.className = "traffic-route";
     tag.textContent = a.state.toUpperCase();
     row.append(name, tag);
@@ -23,7 +25,6 @@ function render(list) {
 }
 
 async function poll() {
-  // Never leave the header in CONNECTING while waiting for the first feed.
   $("status").textContent = "CHECKING ADS-B";
   let settled = false;
   const watchdog = setTimeout(() => {
@@ -33,10 +34,13 @@ async function poll() {
     }
   }, 9000);
   try {
-    ingest(tracks, await fetchAircraft());
+    const aircraft = await fetchAircraft();
+    ingest(tracks, aircraft);
     settled = true;
     live = true;
-    $("status").textContent = "LIVE · ADS-B.LOL";
+    $("status").textContent = aircraft.length
+      ? `LIVE · ADS-B.LOL · ${aircraft.length} RETURNS`
+      : "LIVE · ADS-B.LOL · NO AIRCRAFT IN RANGE";
   } catch (error) {
     settled = true;
     live = false;
@@ -63,15 +67,16 @@ async function weather() {
   setTimeout(weather, 600000);
 }
 
-// Start independent data services before WebGL setup. A renderer failure must
-// never leave the whole dashboard stuck at CONNECTING.
 poll();
 weather();
 
 try {
   airport = createAirportScene($("scene"), now => {
     const list = live
-      ? [...tracks].flatMap(([key, t]) => { const s = sample(t, now - DELAY); return s ? [{ key, id: t.id, type: t.type, ...s }] : []; })
+      ? [...tracks].flatMap(([key, t]) => {
+          const s = sample(t, now - DELAY);
+          return s ? [{ key, id: t.id, type: t.type, airline: t.airline, airlineCode: t.airlineCode, airlineColor: t.airlineColor, airlineAccent: t.airlineAccent, ...s }] : [];
+        })
       : demoAircraft(now);
     airport?.setAircraft(list);
     if (now - listed > 1000) { listed = now; render(list); }
