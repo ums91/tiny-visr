@@ -16,7 +16,7 @@ const aliases = {
   speed: ["airspeed", "groundspeed", "speed", "gs", "knots", "speedknots"]
 };
 function columnIndex(headers, field) {
-  return headers.findIndex(h => aliases[field].includes(key(h)));
+  return headers.findIndex(h => aliases[field].map(key).includes(key(h)));
 }
 function parseAircraftTable(html) {
   const doc = new DOMParser().parseFromString(html, "text/html");
