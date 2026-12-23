@@ -1,7 +1,7 @@
 import "./style.css";
 import { createAirportScene } from "./scene.js";
 import { ARP, loadAirfield } from "./airfield.js";
-import { DELAY, POLL_INTERVAL, fetchAircraft, ingest, sample } from "./traffic.js";
+import { DELAY, POLL_INTERVAL, fetchAircraft, feedSource, ingest, sample } from "./traffic.js";
 import { demoAircraft } from "./simulation.js";
 
 const $ = id => document.getElementById(id);
@@ -38,9 +38,10 @@ async function poll() {
     ingest(tracks, aircraft);
     settled = true;
     live = true;
+    const sourceLabel = feedSource === "local-receiver" ? "LOCAL RECEIVER" : "ADSB.LOL";
     $("status").textContent = aircraft.length
-      ? `LIVE · ADS-B.LOL · ${aircraft.length} RETURNS`
-      : "LIVE · ADS-B.LOL · NO AIRCRAFT IN RANGE";
+      ? `LIVE · ${sourceLabel} · ${aircraft.length} RETURNS`
+      : `LIVE · ${sourceLabel} · NO POSITIONED AIRCRAFT`;
   } catch (error) {
     settled = true;
     live = false;
