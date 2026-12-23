@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { toLocal } from "./airfield.js";
 
 export function createAirportScene(container, onFrame) {
   const scene = new THREE.Scene();
@@ -46,6 +47,27 @@ export function createAirportScene(container, onFrame) {
   const mats = { runway: flat(0x343b42), taxiway: flat(0xb1a88d), apron: flat(0x969b9b), terminal: flat(0xd8d5ca), hangar: flat(0x8d9aa5), building: flat(0xc7bfae) };
   const K = 0.1; // 1 scene unit = 10 m
 
+  // Published AAI runway reference: always render this even when Overpass fails.
+  const threshold13 = toLocal(33.9991667, 74.76);
+  const threshold31 = toLocal(33.9752778, 74.7875);
+  const dx = threshold31.x - threshold13.x, dz = threshold31.z - threshold13.z;
+  const runwayLength = Math.hypot(dx, dz) * K;
+  const runwayCenter = { x: (threshold13.x + threshold31.x) * K / 2, z: (threshold13.z + threshold31.z) * K / 2 };
+  const runway = new THREE.Mesh(new THREE.BoxGeometry(runwayLength, 0.16, 4.6), flat(0x343b42));
+  runway.position.set(runwayCenter.x, 0.02, runwayCenter.z);
+  runway.rotation.y = -Math.atan2(dz, dx);
+  runway.receiveShadow = true;
+  scene.add(runway);
+  const runwayMarking = new THREE.MeshStandardMaterial({ color: 0xe8e8df, roughness: 0.8 });
+  for (let along = -runwayLength / 2 + 9; along < runwayLength / 2 - 7; along += 5) {
+    const dash = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.025, 0.12), runwayMarking);
+    dash.position.set(runwayCenter.x, 0.115, runwayCenter.z); dash.rotation.y = runway.rotation.y; dash.translateX(along); scene.add(dash);
+  }
+  for (const end of [-1, 1]) for (let stripe = -1.65; stripe <= 1.65; stripe += 0.55) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.03, 0.22), runwayMarking);
+    bar.position.set(runwayCenter.x, 0.12, runwayCenter.z); bar.rotation.y = runway.rotation.y;
+    bar.translateX(end * (runwayLength / 2 - 5)); bar.translateZ(stripe); scene.add(bar);
+  }
   // Draw real OSM ways: lines become strips, areas become flat or extruded shapes.
   function setAirfield(ways) {
     for (const { kind, points } of ways) {
