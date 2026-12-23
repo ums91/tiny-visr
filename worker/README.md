@@ -19,6 +19,6 @@ It should return JSON with an `ac` array. An empty array means no aircraft were 
 
 ## Rate limits and attribution
 
-The anonymous adsb.lol tier currently documents 500 requests/day per IP. Tiny VISR polls every 180 seconds (480 scheduled polls/day per active browser session), not every few seconds. The Worker caches successful responses for 90 seconds. Multiple viewers can increase upstream requests; honour HTTP 429 and Retry-After responses.
+The anonymous adsb.lol tier currently documents 500 requests/day per IP. Tiny VISR polls every 300 seconds (288 scheduled polls/day per active browser session), not every few seconds. The Worker caches successful responses for 90 seconds. Multiple viewers can increase upstream requests; honour HTTP 429 and Retry-After responses.
 
 ADS-B data is provided by adsb.lol under ODbL 1.0. Keep attribution visible and review the provider's current terms and limits before wider use. Coverage around Srinagar depends on volunteer receiver availability. This is a hobby visualisation, not an operational aviation display.
