@@ -24,7 +24,7 @@ http.createServer(async (req, res) => {
       return;
     }
     const requestPath = decodeURIComponent(url.pathname);
-    const relative = requestPath.startsWith("/tiny-visr/") ? requestPath.slice("/tiny-visr/".length) : requestPath.replace(/^\\/+/, "");
+    const relative = requestPath.startsWith("/tiny-visr/") ? requestPath.slice("/tiny-visr/".length) : requestPath.replace(/^\/+/, "");
     const candidate = path.resolve(dist, relative || "index.html");
     if (candidate !== dist && !candidate.startsWith(dist + path.sep)) {
       res.writeHead(403); res.end("Forbidden"); return;
