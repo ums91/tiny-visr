@@ -1,16 +1,34 @@
 import { ARP, toLocal } from "./airfield.js";
+
 const PROXY_URL = (import.meta.env?.VITE_ADSB_PROXY_URL ?? "").replace(/\/$/, "");
-export const DELAY = 12000;\nexport const POLL_INTERVAL = 300000;
+export const DELAY = 12000;
+export const POLL_INTERVAL = 300000;
 export let feedSource = "none";
 
+const AIRLINES = [
+  { prefixes: ["IGO"], code: "IGO", name: "IndiGo", color: 0x20205a, accent: 0xffc928 },
+  { prefixes: ["AIC"], code: "AIC", name: "Air India", color: 0xc8102e, accent: 0xd5a64a },
+  { prefixes: ["AXB", "AIX"], code: "AXB", name: "Air India Express", color: 0xf47721, accent: 0x1d315b },
+  { prefixes: ["AKJ"], code: "AKJ", name: "Akasa Air", color: 0x6b2d83, accent: 0xe6a2c7 },
+  { prefixes: ["SEJ"], code: "SEJ", name: "SpiceJet", color: 0xc8102e, accent: 0xf0b323 },
+  { prefixes: ["VTI"], code: "VTI", name: "Vistara (legacy callsign)", color: 0x5b174b, accent: 0xb89a55 },
+  { prefixes: ["GOW"], code: "GOW", name: "Go First (legacy callsign)", color: 0x24549a, accent: 0xffb52e }
+];
+
+export function identifyAirline(callsign = "") {
+  const normalized = String(callsign).toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return AIRLINES.find(airline => airline.prefixes.some(prefix => normalized.startsWith(prefix)))
+    ?? { code: "UNK", name: "Unidentified", color: 0x687783, accent: 0xb8c2ca };
+}
+
 export async function fetchAircraft() {
-  if (!PROXY_URL) throw new Error("ADS-B proxy not configured; showing demo traffic");
+  if (!PROXY_URL) throw new Error("ADS-B proxy URL is missing. Set GitHub Actions variable ADSB_PROXY_URL and redeploy.");
   const url = new URL(PROXY_URL + "/aircraft");
   url.searchParams.set("lat", String(ARP.lat));
   url.searchParams.set("lon", String(ARP.lon));
   url.searchParams.set("radius", "40");
   const response = await fetch(url, { signal: AbortSignal.timeout(12000), cache: "no-store" });
-  if (response.status === 429) throw new Error("ADS-B rate limited; retry later");
+  if (response.status === 429) throw new Error("ADS-B provider rate limit reached; retry later");
   if (!response.ok) throw new Error("ADS-B proxy HTTP " + response.status);
   const payload = await response.json();
   if (!Array.isArray(payload.ac)) throw new Error("ADS-B response missing aircraft array");
@@ -26,7 +44,14 @@ export function ingest(tracks, list, now = Date.now()) {
     const t = tracks.get(hex) ?? { fixes: [] };
     const seen = Number(a.seen_pos ?? a.seen ?? 0);
     const at = now - (Number.isFinite(seen) ? seen : 0) * 1000;
-    t.id = a.flight?.trim() || a.callsign?.trim() || a.r || hex;
+    const callsign = a.flight?.trim() || a.callsign?.trim() || "";
+    const airline = identifyAirline(callsign);
+    t.id = callsign || a.r || hex;
+    t.callsign = callsign;
+    t.airline = airline.name;
+    t.airlineCode = airline.code;
+    t.airlineColor = airline.color;
+    t.airlineAccent = airline.accent;
     t.type = a.t ?? a.type ?? "Unknown type";
     const ground = a.alt_baro === "ground" || a.on_ground === true;
     const altitudeFt = ground ? 0 : Number(a.alt_geom ?? a.alt_baro ?? a.altitude ?? 5487);
