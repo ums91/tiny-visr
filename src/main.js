@@ -23,13 +23,27 @@ function render(list) {
 }
 
 async function poll() {
+  // Never leave the header in CONNECTING while waiting for the first feed.
+  $("status").textContent = "CHECKING ADS-B";
+  let settled = false;
+  const watchdog = setTimeout(() => {
+    if (!settled) {
+      live = false;
+      $("status").textContent = "NO FEED · DEMO";
+    }
+  }, 9000);
   try {
     ingest(tracks, await fetchAircraft());
+    settled = true;
     live = true;
     $("status").textContent = "LIVE ADS-B";
-  } catch {
+  } catch (error) {
+    settled = true;
     live = false;
+    console.warn("ADS-B feed unavailable; showing demo traffic:", error);
     $("status").textContent = "NO FEED · DEMO";
+  } finally {
+    clearTimeout(watchdog);
   }
   setTimeout(poll, 8000);
 }
