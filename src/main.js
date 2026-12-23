@@ -36,7 +36,7 @@ async function poll() {
     ingest(tracks, await fetchAircraft());
     settled = true;
     live = true;
-    $("status").textContent = feedSource === "local" ? "LOCAL ADS-B" : "LIVE ADS-B";
+    $("status").textContent = "LIVE · ADS-B.LOL";
   } catch (error) {
     settled = true;
     live = false;
@@ -45,7 +45,7 @@ async function poll() {
   } finally {
     clearTimeout(watchdog);
   }
-  setTimeout(poll, 8000);
+  setTimeout(poll, DELAY);
 }
 
 async function weather() {
@@ -84,11 +84,11 @@ try {
 loadAirfield()
   .then(ways => {
     airport?.setAirfield(ways);
-    if (airport) $("map-note").textContent = "OPENSTREETMAP GEOMETRY · NOT FOR NAVIGATION";
+    if (airport) $("map-note").textContent = "AAI RUNWAY + OSM CANDIDATE GEOMETRY · NOT FOR NAVIGATION";
   })
   .catch(error => {
     console.error("Tiny VISR airfield geometry failed to load:", error);
-    $("map-note").textContent = "MAP UNAVAILABLE · RELOAD TO RETRY";
+    $("map-note").textContent = "AAI RUNWAY REFERENCE · OSM MAP DATA UNAVAILABLE";
   });
 
 $("view-reset").addEventListener("click", () => airport?.reset());
