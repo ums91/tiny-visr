@@ -1,6 +1,6 @@
 import { ARP, toLocal } from "./airfield.js";
 const PROXY_URL = (import.meta.env?.VITE_ADSB_PROXY_URL ?? "").replace(/\/$/, "");
-export const DELAY = 12000;\nexport const POLL_INTERVAL = 180000;
+export const DELAY = 12000;\nexport const POLL_INTERVAL = 300000;
 export let feedSource = "none";
 
 export async function fetchAircraft() {
