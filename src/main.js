@@ -1,7 +1,7 @@
 import "./style.css";
 import { createAirportScene } from "./scene.js";
 import { ARP, loadAirfield } from "./airfield.js";
-import { DELAY, fetchAircraft, feedSource, ingest, sample } from "./traffic.js";
+import { DELAY, POLL_INTERVAL, fetchAircraft, ingest, sample } from "./traffic.js";
 import { demoAircraft } from "./simulation.js";
 
 const $ = id => document.getElementById(id);
@@ -45,7 +45,7 @@ async function poll() {
   } finally {
     clearTimeout(watchdog);
   }
-  setTimeout(poll, DELAY);
+  setTimeout(poll, POLL_INTERVAL);
 }
 
 async function weather() {
