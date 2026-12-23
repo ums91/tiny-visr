@@ -3,7 +3,7 @@ import { ARP, toLocal } from "./airfield.js";
 const PROXY_URL = (import.meta.env?.VITE_ADSB_PROXY_URL ?? "").replace(/\/$/, "");
 const LOCAL_BRIDGE_URL = (import.meta.env?.VITE_LOCAL_BRIDGE_URL ?? "http://127.0.0.1:8787").replace(/\/$/, "");
 export const DELAY = 12000;
-export const POLL_INTERVAL = 30000;
+export const POLL_INTERVAL = 300000;
 export let feedSource = "none";
 
 const AIRLINES = [
