@@ -1,6 +1,6 @@
 import { ARP, toLocal } from "./airfield.js";
 const PROXY_URL = (import.meta.env?.VITE_ADSB_PROXY_URL ?? "").replace(/\/$/, "");
-export const DELAY = 180000;
+export const DELAY = 12000;\nexport const POLL_INTERVAL = 180000;
 export let feedSource = "none";
 
 export async function fetchAircraft() {
@@ -39,7 +39,7 @@ export function ingest(tracks, list, now = Date.now()) {
     }
     tracks.set(hex, t);
   }
-  for (const [hex, t] of tracks) if (now - t.fixes.at(-1).at > 90000) tracks.delete(hex);
+  for (const [hex, t] of tracks) if (now - t.fixes.at(-1).at > 240000) tracks.delete(hex);
 }
 
 export function sample(track, when) {
@@ -53,6 +53,6 @@ export function sample(track, when) {
     return { x: mix("x"), y: mix("y"), z: mix("z"), ground: b.ground, heading: moved ? Math.atan2(b.x - a.x, -(b.z - a.z)) : (b.track ?? 0) * Math.PI / 180, state: Math.min(when - a.at, b.at - when) < 1500 ? "observed" : "predicted" };
   }
   const p = f.at(-1), h = (p.track ?? 0) * Math.PI / 180;
-  const d = p.speed * Math.min((when - p.at) / 1000, 15);
+  const d = p.speed * Math.min((when - p.at) / 1000, 150);
   return { x: p.x + Math.sin(h) * d, y: p.y, z: p.z - Math.cos(h) * d, ground: p.ground, heading: h, state: when - p.at < 1500 ? "observed" : "predicted" };
 }
