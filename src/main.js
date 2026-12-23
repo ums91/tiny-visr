@@ -1,7 +1,7 @@
 import "./style.css";
 import { createAirportScene } from "./scene.js";
 import { ARP, loadAirfield } from "./airfield.js";
-import { DELAY, fetchAircraft, ingest, sample } from "./traffic.js";
+import { DELAY, fetchAircraft, feedSource, ingest, sample } from "./traffic.js";
 import { demoAircraft } from "./simulation.js";
 
 const $ = id => document.getElementById(id);
@@ -36,7 +36,7 @@ async function poll() {
     ingest(tracks, await fetchAircraft());
     settled = true;
     live = true;
-    $("status").textContent = "LIVE ADS-B";
+    $("status").textContent = feedSource === "local" ? "LOCAL ADS-B" : "LIVE ADS-B";
   } catch (error) {
     settled = true;
     live = false;
