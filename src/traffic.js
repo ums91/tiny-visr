@@ -1,8 +1,9 @@
 import { ARP, toLocal } from "./airfield.js";
 
 const PROXY_URL = (import.meta.env?.VITE_ADSB_PROXY_URL ?? "").replace(/\/$/, "");
+const LOCAL_BRIDGE_URL = (import.meta.env?.VITE_LOCAL_BRIDGE_URL ?? "http://127.0.0.1:8787").replace(/\/$/, "");
 export const DELAY = 12000;
-export const POLL_INTERVAL = 300000;
+export const POLL_INTERVAL = 30000;
 export let feedSource = "none";
 
 const AIRLINES = [
@@ -21,19 +22,41 @@ export function identifyAirline(callsign = "") {
     ?? { code: "UNK", name: "Unidentified", color: 0x687783, accent: 0xb8c2ca };
 }
 
-export async function fetchAircraft() {
-  if (!PROXY_URL) throw new Error("ADS-B proxy URL is missing. Set GitHub Actions variable ADSB_PROXY_URL and redeploy.");
-  const url = new URL(PROXY_URL + "/aircraft");
-  url.searchParams.set("lat", String(ARP.lat));
-  url.searchParams.set("lon", String(ARP.lon));
-  url.searchParams.set("radius", "40");
-  const response = await fetch(url, { signal: AbortSignal.timeout(12000), cache: "no-store" });
-  if (response.status === 429) throw new Error("ADS-B provider rate limit reached; retry later");
-  if (!response.ok) throw new Error("ADS-B proxy HTTP " + response.status);
+async function readAircraft(url, label) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(8000), cache: "no-store" });
+  if (!response.ok) throw new Error(label + " HTTP " + response.status);
   const payload = await response.json();
-  if (!Array.isArray(payload.ac)) throw new Error("ADS-B response missing aircraft array");
-  feedSource = "adsb.lol";
+  if (!Array.isArray(payload.ac)) throw new Error(label + " response missing aircraft array");
   return payload.ac;
+}
+
+export async function fetchAircraft() {
+  const errors = [];
+
+  try {
+    const aircraft = await readAircraft(LOCAL_BRIDGE_URL + "/aircraft", "Local receiver bridge");
+    feedSource = "local-receiver";
+    return aircraft;
+  } catch (error) {
+    errors.push("local receiver: " + error.message);
+  }
+
+  if (PROXY_URL) {
+    try {
+      const url = new URL(PROXY_URL + "/aircraft");
+      url.searchParams.set("lat", String(ARP.lat));
+      url.searchParams.set("lon", String(ARP.lon));
+      url.searchParams.set("radius", "40");
+      const aircraft = await readAircraft(url, "ADS-B proxy");
+      feedSource = "adsb.lol";
+      return aircraft;
+    } catch (error) {
+      errors.push("adsb.lol: " + error.message);
+    }
+  }
+
+  feedSource = "none";
+  throw new Error(errors.join("; "));
 }
 
 export function ingest(tracks, list, now = Date.now()) {
@@ -47,6 +70,7 @@ export function ingest(tracks, list, now = Date.now()) {
     const callsign = a.flight?.trim() || a.callsign?.trim() || "";
     const airline = identifyAirline(callsign);
     t.id = callsign || a.r || hex;
+    t.hex = hex;
     t.callsign = callsign;
     t.airline = airline.name;
     t.airlineCode = airline.code;
