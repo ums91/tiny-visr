@@ -83,8 +83,13 @@ export function ingest(tracks, list, now = Date.now()) {
     t.airlineAccent = airline.accent;
     t.type = a.t ?? a.type ?? "Unknown type";
     const ground = a.alt_baro === "ground" || a.on_ground === true;
-    const altitudeFt = ground ? 0 : Number(a.alt_geom ?? a.alt_baro ?? a.altitude ?? 5487);
-    const alt = ground ? 0 : Math.max(0, altitudeFt - 5487) * 0.3048;
+    const rawAltitude = a.alt_geom ?? a.alt_baro ?? a.altitude;
+    const altitudeFt = rawAltitude == null ? NaN : Number(rawAltitude);
+    // Keep altitude relative to the published airport elevation; do not invent a
+    // field-elevation value when the receiver has no altitude measurement.
+    const alt = ground ? 0 : Number.isFinite(altitudeFt)
+      ? Math.max(0, altitudeFt - 5487) * 0.3048
+      : 0;
     const speed = Number(a.gs ?? a.airspeed ?? 0);
     const track = Number(a.track ?? a.true_heading ?? 0);
     if (!t.fixes.length || at > t.fixes.at(-1).at + 500) {
