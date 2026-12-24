@@ -176,10 +176,10 @@ export function createAirportScene(container, onFrame) {
     ctx.fillText(String(label).slice(0, 12), 128, 66);
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }));
-    sprite.position.set(x, 0.19, z);
-    sprite.scale.set(size * 2, size, 1);
-    scene.add(sprite);
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(size * 2, size), new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+    label.rotation.x = -Math.PI / 2;
+    label.position.set(x, 0.19, z);
+    scene.add(label);
   }
 
   function pointInPolygon(point, polygon) {
