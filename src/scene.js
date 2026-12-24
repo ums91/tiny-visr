@@ -86,51 +86,70 @@ export function createAirportScene(container, onFrame) {
   runway.receiveShadow = true;
   scene.add(runway);
 
-  // Runway centreline, threshold piano keys, edge lights and runway numbers.
-  for (let along = -runwayLength / 2 + 8; along < runwayLength / 2 - 7; along += 5.2) {
-    const dash = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.025, 0.12), marking);
-    dash.position.set(runwayCenter.x, 0.12, runwayCenter.z);
-    dash.rotation.y = runwayAngle;
-    dash.translateX(along);
-    scene.add(dash);
+  // Scaled runway markings based on the published 3,658 x 46 m runway.
+  // Along-runway dimensions use local X; lateral dimensions use local Z.
+  function runwayMark(along, lateral, lengthM, widthM, y = 0.145) {
+    const mark = new THREE.Mesh(
+      new THREE.BoxGeometry(lengthM * K, 0.035, widthM * K),
+      marking
+    );
+    mark.position.set(runwayCenter.x, y, runwayCenter.z);
+    mark.rotation.y = runwayAngle;
+    mark.translateX(along * K);
+    mark.translateZ(lateral * K);
+    scene.add(mark);
+    return mark;
   }
-  // Continuous runway edge lines and paired aiming-point blocks.
+
+  // Centreline: 30 m painted dashes with 20 m gaps.
+  for (let along = -runwayLength / 2 + 25 * K; along < runwayLength / 2 - 20 * K; along += 50 * K) {
+    runwayMark(along / K, 0, 30, 0.9, 0.145);
+  }
+
+  // Continuous 0.3 m runway edge lines.
   for (const side of [-1, 1]) {
-    const edgeLine = new THREE.Mesh(new THREE.BoxGeometry(runwayLength - 3, 0.035, 0.055), marking);
-    edgeLine.position.set(runwayCenter.x, 0.13, runwayCenter.z);
-    edgeLine.rotation.y = runwayAngle;
-    edgeLine.translateZ(side * 2.17);
-    scene.add(edgeLine);
-    for (const end of [-1, 1]) {
-      const aim = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 1.45), marking);
-      aim.position.set(runwayCenter.x, 0.14, runwayCenter.z);
-      aim.rotation.y = runwayAngle;
-      aim.translateX(end * (runwayLength / 2 - 30));
-      aim.translateZ(side * 0.9);
-      scene.add(aim);
-    }
+    runwayMark(0, side * 22.85, runwayLength / K - 30, 0.3, 0.145);
   }
+
+  // Threshold piano keys: 12 longitudinal bars, each 30 m x 1.8 m.
+  // The bars are distributed symmetrically across the 45 m runway width.
+  const thresholdOffsets = Array.from({ length: 12 }, (_, i) => (i - 5.5) * 3.75);
   for (const end of [-1, 1]) {
-    for (let stripe = -1.7; stripe <= 1.7; stripe += 0.48) {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.035, 0.48), marking);
-      bar.position.set(runwayCenter.x, 0.13, runwayCenter.z);
-      bar.rotation.y = runwayAngle;
-      bar.translateX(end * (runwayLength / 2 - 5));
-      bar.translateZ(stripe);
-      scene.add(bar);
+    for (const lateral of thresholdOffsets) {
+      runwayMark(end * (runwayLength / 2 - 18), lateral, 30, 1.8, 0.155);
     }
-    for (let edge = -1; edge <= 1; edge += 2) {
-      for (let n = -1; n <= 1; n++) {
-        const light = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.16), flat(0xdce9e9, { emissive: 0x9bbfc5, emissiveIntensity: 0.45 }));
-        light.position.set(runwayCenter.x, 0.15, runwayCenter.z);
+
+    // Standard aiming-point blocks, 400 m from each threshold.
+    for (const side of [-1, 1]) {
+      runwayMark(end * (runwayLength / 2 - 40), side * 7.5, 45, 6, 0.16);
+    }
+
+    // Touchdown-zone pairs at 300 m intervals from the threshold.
+    // Each pair is progressively shorter in visual emphasis.
+    for (let distance = 300; distance <= 900; distance += 150) {
+      const along = end * (runwayLength / 2 - distance);
+      const pairWidth = distance <= 600 ? 1.8 : 1.2;
+      const pairLength = distance <= 600 ? 3 : 2.4;
+      for (const side of [-1, 1]) {
+        runwayMark(along, side * 7.5, pairLength, pairWidth, 0.155);
+      }
+    }
+
+    // Threshold/end lights spaced along both runway edges.
+    for (const side of [-1, 1]) {
+      for (let lateral = -21; lateral <= 21; lateral += 6) {
+        const light = new THREE.Mesh(
+          new THREE.BoxGeometry(0.13, 0.09, 0.13),
+          flat(0xe8f3f5, { emissive: 0x9bbfc5, emissiveIntensity: 0.55 })
+        );
+        light.position.set(runwayCenter.x, 0.17, runwayCenter.z);
         light.rotation.y = runwayAngle;
         light.translateX(end * (runwayLength / 2 - 1.2));
-        light.translateZ(edge * 2.36);
+        light.translateZ(side * lateral);
         scene.add(light);
       }
     }
   }
-
   function addBuilding(points, kind) {
     const mat = mats[kind];
     if (!mat || points.length < 4) return;
@@ -181,7 +200,7 @@ export function createAirportScene(container, onFrame) {
     }
   }
 
-  function groundLabel(label, x, z, size = 1.25) {
+  function groundLabel(label, x, z, size = 1.25, rotation = 0) {
     const canvas = document.createElement("canvas");
     canvas.width = 256; canvas.height = 128;
     const ctx = canvas.getContext("2d");
@@ -302,8 +321,8 @@ export function createAirportScene(container, onFrame) {
       scene.add(trunk, crown);
     }
 
-    groundLabel("13", threshold13.x + dx / runwayLength * 13, threshold13.z + dz / runwayLength * 13, 1.5);
-    groundLabel("31", threshold31.x - dx / runwayLength * 13, threshold31.z - dz / runwayLength * 13, 1.5);
+    groundLabel("13", threshold13.x + dx / runwayLength * 13, threshold13.z + dz / runwayLength * 13, 1.5, runwayAngle);
+    groundLabel("31", threshold31.x - dx / runwayLength * 13, threshold31.z - dz / runwayLength * 13, 1.5, runwayAngle);
   }
   const planes = new Map();
   const wingShape = (span, chord, sweep) => {
