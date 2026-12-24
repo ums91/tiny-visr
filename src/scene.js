@@ -223,6 +223,10 @@ export function createAirportScene(container, onFrame) {
         mesh.position.y = kind === "runway" ? 0.12 : 0.08;
         mesh.receiveShadow = true;
         scene.add(mesh);
+        if (kind === "taxiway" && (tags.ref || tags.name)) {
+          const center = p.slice(0, -1).reduce((acc, q) => ({ x: acc.x + q.x, z: acc.z + q.z }), { x: 0, z: 0 });
+          groundLabel(tags.ref || tags.name, center.x / (p.length - 1), center.z / (p.length - 1), 0.85);
+        }
       } else if (kind === "runway" || kind === "taxiway") {
         const width = kind === "runway" ? 4.6 : 1.8, y = kind === "runway" ? 0.12 : 0.08;
         for (let i = 1; i < p.length; i++) {
@@ -233,6 +237,12 @@ export function createAirportScene(container, onFrame) {
           m.rotation.y = -Math.atan2(d.y, d.x);
           m.receiveShadow = true;
           scene.add(m);
+          if (kind === "taxiway") {
+            const center = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.4, d.length() * 0.62), 0.025, 0.055), flat(0xf2d45c));
+            center.position.set(c.x, y + 0.07, c.z);
+            center.rotation.y = -Math.atan2(d.y, d.x);
+            scene.add(center);
+          }
         }
         const label = tags.ref || tags.name;
         if (kind === "taxiway" && label) {
