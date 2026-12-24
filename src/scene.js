@@ -116,18 +116,18 @@ export function createAirportScene(container, onFrame) {
   const thresholdOffsets = Array.from({ length: 12 }, (_, i) => (i - 5.5) * 3.75);
   for (const end of [-1, 1]) {
     for (const lateral of thresholdOffsets) {
-      runwayMark(end * (runwayLength / 2 - 18), lateral, 30, 1.8, 0.155);
+      runwayMark(end * (runwayLength / K / 2 - 18), lateral, 30, 1.8, 0.155);
     }
 
     // Standard aiming-point blocks, 400 m from each threshold.
     for (const side of [-1, 1]) {
-      runwayMark(end * (runwayLength / 2 - 40), side * 7.5, 45, 6, 0.16);
+      runwayMark(end * (runwayLength / K / 2 - 400), side * 7.5, 45, 6, 0.16);
     }
 
     // Touchdown-zone pairs at 300 m intervals from the threshold.
     // Each pair is progressively shorter in visual emphasis.
     for (let distance = 300; distance <= 900; distance += 150) {
-      const along = end * (runwayLength / 2 - distance);
+      const along = end * (runwayLength / K / 2 - distance);
       const pairWidth = distance <= 600 ? 1.8 : 1.2;
       const pairLength = distance <= 600 ? 3 : 2.4;
       for (const side of [-1, 1]) {
