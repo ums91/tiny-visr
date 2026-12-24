@@ -94,6 +94,22 @@ export function createAirportScene(container, onFrame) {
     dash.translateX(along);
     scene.add(dash);
   }
+  // Continuous runway edge lines and paired aiming-point blocks.
+  for (const side of [-1, 1]) {
+    const edgeLine = new THREE.Mesh(new THREE.BoxGeometry(runwayLength - 3, 0.035, 0.055), marking);
+    edgeLine.position.set(runwayCenter.x, 0.13, runwayCenter.z);
+    edgeLine.rotation.y = runwayAngle;
+    edgeLine.translateZ(side * 2.17);
+    scene.add(edgeLine);
+    for (const end of [-1, 1]) {
+      const aim = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.04, 1.45), marking);
+      aim.position.set(runwayCenter.x, 0.14, runwayCenter.z);
+      aim.rotation.y = runwayAngle;
+      aim.translateX(end * (runwayLength / 2 - 30));
+      aim.translateZ(side * 0.9);
+      scene.add(aim);
+    }
+  }
   for (const end of [-1, 1]) {
     for (let stripe = -1.7; stripe <= 1.7; stripe += 0.48) {
       const bar = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.035, 0.48), marking);
