@@ -296,6 +296,10 @@ export function createAirportScene(container, onFrame) {
   function makePlane(a) {
     const g = new THREE.Group();
     const white = flat(0xf3f5f6), wingMat = flat(0xdfe5e9), dark = flat(0x29333b);
+    const typeCode = String(a.type || "").toUpperCase();
+    if (/^A321/.test(typeCode)) g.scale.set(1.04, 1, 1.16);
+    else if (/^(ATR|AT[4-7])/.test(typeCode)) g.scale.set(0.88, 0.9, 0.82);
+    else if (/^B738|^B737/.test(typeCode)) g.scale.set(1.02, 1, 1.04);
     const airline = a.airlineCode ?? "UNK";
     const bodyMat = white.clone();
     const tailMat = flat(a.airlineColor ?? 0x536575);
@@ -331,6 +335,24 @@ export function createAirportScene(container, onFrame) {
     const finAccent = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.22, 0.58), accentMat);
     finAccent.position.set(0, 0.94, 1.52);
     g.add(finAccent);
+
+    // Airline/callsign identity on both fuselage sides; this is a livery cue, not a logo.
+    const brandCanvas = document.createElement("canvas");
+    brandCanvas.width = 512; brandCanvas.height = 128;
+    const brandCtx = brandCanvas.getContext("2d");
+    brandCtx.clearRect(0, 0, 512, 128);
+    brandCtx.fillStyle = "#172431";
+    brandCtx.font = "bold 76px Arial";
+    brandCtx.textAlign = "center"; brandCtx.textBaseline = "middle";
+    brandCtx.fillText(airline, 256, 66);
+    const brandTexture = new THREE.CanvasTexture(brandCanvas);
+    brandTexture.colorSpace = THREE.SRGBColorSpace;
+    for (const side of [-1, 1]) {
+      const decal = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 0.22), new THREE.MeshBasicMaterial({ map: brandTexture, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+      decal.rotation.y = side * Math.PI / 2;
+      decal.position.set(side * 0.275, 0.13, 0.22);
+      g.add(decal);
+    }
 
     // Twin under-wing turbofans with intake faces and nacelle lips.
     for (const side of [-1, 1]) {
