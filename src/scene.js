@@ -145,11 +145,26 @@ export function createAirportScene(container, onFrame) {
         light.position.set(runwayCenter.x, 0.17, runwayCenter.z);
         light.rotation.y = runwayAngle;
         light.translateX(end * (runwayLength / 2 - 1.2));
-        light.translateZ(side * lateral);
+        light.translateZ(side * lateral * K);
         scene.add(light);
       }
     }
   }
+  // Runway edge lights follow both long edges at regular 60 m spacing.
+  for (let along = -runwayLength / 2 + 30 * K; along <= runwayLength / 2 - 30 * K; along += 60 * K) {
+    for (const side of [-1, 1]) {
+      const edgeLight = new THREE.Mesh(
+        new THREE.BoxGeometry(0.12, 0.09, 0.12),
+        flat(0xeaf4f5, { emissive: 0xa9cbd0, emissiveIntensity: 0.5 })
+      );
+      edgeLight.position.set(runwayCenter.x, 0.16, runwayCenter.z);
+      edgeLight.rotation.y = runwayAngle;
+      edgeLight.translateX(along);
+      edgeLight.translateZ(side * 23 * K);
+      scene.add(edgeLight);
+    }
+  }
+
   function addBuilding(points, kind) {
     const mat = mats[kind];
     if (!mat || points.length < 4) return;
