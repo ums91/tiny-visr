@@ -1,6 +1,19 @@
 node_modules/
+/data/
+_previous/
+_to_delete/
 dist/
-.env
-.env.*
-!.env.example
+out/
 .DS_Store
+.env
+public/tiles/
+public/tiles-styled/
+local/
+__pycache__/
+
+# The Cloudflare worker's build (tools/deploy/), and wrangler's local state
+worker/build/
+worker/dist/
+.wrangler/
+# wrangler dev's local secrets (worker/.dev.vars)
+.dev.vars
