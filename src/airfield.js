@@ -15,6 +15,7 @@ const QUERY = `[out:json][timeout:75];(
   way["landuse"~"forest|grass|meadow"]${BBOX};
   way["leisure"="park"]${BBOX};
   node["natural"="tree"]${BBOX};
+  node["aeroway"="parking_position"]${BBOX};
 );out tags geom;`;
 
 function normalize(element) {
