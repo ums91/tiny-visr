@@ -227,7 +227,7 @@ export function createAirportScene(container, onFrame) {
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size * 2, size), new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
-    mesh.rotation.x = -Math.PI / 2;
+    mesh.rotation.set(-Math.PI / 2, rotation, 0);
     mesh.position.set(x, 0.19, z);
     scene.add(mesh);
   }
@@ -245,6 +245,7 @@ export function createAirportScene(container, onFrame) {
   function setAirfield(ways) {
     const treePoints = [];
     const woodedAreas = [];
+    const holdingPositions = [];
     for (const feature of ways) {
       const { kind, points, tags = {} } = feature;
       if (!points || points.length < 1) continue;
@@ -272,10 +273,27 @@ export function createAirportScene(container, onFrame) {
           m.receiveShadow = true;
           scene.add(m);
           if (kind === "taxiway") {
-            const center = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.4, d.length() * 0.62), 0.025, 0.055), flat(0xf2d45c));
+            const taxiAngle = -Math.atan2(d.y, d.x);
+            const center = new THREE.Mesh(new THREE.BoxGeometry(d.length(), 0.025, 0.055), flat(0xf2d45c));
             center.position.set(c.x, y + 0.07, c.z);
-            center.rotation.y = -Math.atan2(d.y, d.x);
+            center.rotation.y = taxiAngle;
             scene.add(center);
+            // Blue taxiway edge lights, sampled along mapped taxiway segments.
+            const edgeCount = Math.max(1, Math.floor(d.length() / 0.8));
+            for (let n = 0; n <= edgeCount; n++) {
+              const t = n / edgeCount;
+              for (const side of [-1, 1]) {
+                const light = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.07, 0.065), flat(0x8cbcff, { emissive: 0x315fba, emissiveIntensity: 0.5 }));
+                light.position.set(
+                  p[i - 1].x + (p[i].x - p[i - 1].x) * t,
+                  y + 0.13,
+                  p[i - 1].z + (p[i].z - p[i - 1].z) * t
+                );
+                light.rotation.y = taxiAngle;
+                light.translateZ(side * 0.98);
+                scene.add(light);
+              }
+            }
           }
         }
         const label = tags.ref || tags.name;
@@ -292,7 +310,14 @@ export function createAirportScene(container, onFrame) {
         scene.add(mesh);
       } else if (kind === "parking_position" || tags.aeroway === "parking_position") {
         const q = p[0];
-        groundLabel(tags.ref || tags.name || "STAND", q.x, q.z, 0.7);
+        const stand = tags.ref || tags.name || "STAND";
+        groundLabel(stand, q.x, q.z, 0.7);
+        const standRing = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.36, 20), new THREE.MeshBasicMaterial({ color: 0xf2d45c, side: THREE.DoubleSide }));
+        standRing.rotation.x = -Math.PI / 2;
+        standRing.position.set(q.x, 0.17, q.z);
+        scene.add(standRing);
+      } else if (kind === "holding_position" || tags.aeroway === "holding_position") {
+        holdingPositions.push({ point: p[0], tags });
       } else if (kind === "tree" && p.length) {
         treePoints.push(p[0]);
       } else if (["wood", "forest", "scrub"].includes(kind) && p.length > 3) {
@@ -307,6 +332,35 @@ export function createAirportScene(container, onFrame) {
         const buildingKind = kind === "building" && /terminal|airport/i.test(tags.name || tags.building || "")
           ? "terminal" : kind;
         addBuilding(points, buildingKind);
+      }
+    }
+
+    for (const hold of holdingPositions) {
+      let nearest = null;
+      let best = Infinity;
+      for (const feature of ways) {
+        if (feature.kind !== "taxiway" || !feature.points || feature.points.length < 2) continue;
+        const line = feature.points.map(Kp);
+        for (let i = 1; i < line.length; i++) {
+          const ax = line[i - 1].x, az = line[i - 1].z;
+          const bx = line[i].x, bz = line[i].z;
+          const vx = bx - ax, vz = bz - az;
+          const t = Math.max(0, Math.min(1, ((hold.point.x - ax) * vx + (hold.point.z - az) * vz) / (vx * vx + vz * vz || 1)));
+          const ex = ax + t * vx, ez = az + t * vz;
+          const dist = Math.hypot(hold.point.x - ex, hold.point.z - ez);
+          if (dist < best) { best = dist; nearest = { angle: -Math.atan2(vz, vx), x: ex, z: ez }; }
+        }
+      }
+      if (nearest && best < 2.5) {
+        for (const offset of [-0.12, 0.12]) {
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(1.8 * K, 0.025, 0.16 * K), flat(0xf2d45c));
+          bar.position.set(hold.point.x, 0.19, hold.point.z);
+          bar.rotation.y = nearest.angle + Math.PI / 2;
+          bar.translateX(offset);
+          scene.add(bar);
+        }
+        const label = hold.tags.ref || hold.tags.name || "HOLD";
+        groundLabel(label, hold.point.x + 0.7, hold.point.z + 0.7, 0.48);
       }
     }
 
