@@ -310,12 +310,29 @@ export function createAirportScene(container, onFrame) {
         scene.add(mesh);
       } else if (kind === "parking_position" || tags.aeroway === "parking_position") {
         const q = p[0];
-        const stand = tags.ref || tags.name || "STAND";
+        const stand = tags.ref || tags.local_ref || tags.name || "STAND";
         groundLabel(stand, q.x, q.z, 0.7);
         const standRing = new THREE.Mesh(new THREE.RingGeometry(0.28, 0.36, 20), new THREE.MeshBasicMaterial({ color: 0xf2d45c, side: THREE.DoubleSide }));
         standRing.rotation.x = -Math.PI / 2;
         standRing.position.set(q.x, 0.17, q.z);
         scene.add(standRing);
+
+        // Draw a lead-in and stop bar only when OSM supplies an explicit stand bearing.
+        const bearingValue = tags.direction ?? tags.bearing ?? tags.orientation;
+        const bearing = Number.parseFloat(String(bearingValue ?? "").replace(/[^0-9.+-]/g, ""));
+        if (Number.isFinite(bearing) && bearingValue !== undefined && bearing >= 0 && bearing < 360) {
+          const radians = bearing * Math.PI / 180;
+          const dirX = Math.sin(radians), dirZ = -Math.cos(radians);
+          const leadLength = 12 * K;
+          const lead = new THREE.Mesh(new THREE.BoxGeometry(leadLength, 0.025, 0.12 * K), flat(0xf2d45c));
+          lead.position.set(q.x - dirX * leadLength / 2, 0.185, q.z - dirZ * leadLength / 2);
+          lead.rotation.y = -Math.atan2(dirZ, dirX);
+          scene.add(lead);
+          const stop = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.025, 0.16 * K), flat(0xf2d45c));
+          stop.position.set(q.x, 0.19, q.z);
+          stop.rotation.y = -Math.atan2(dirZ, dirX) + Math.PI / 2;
+          scene.add(stop);
+        }
       } else if (kind === "holding_position" || tags.aeroway === "holding_position") {
         holdingPositions.push({ point: p[0], tags });
       } else if (kind === "tree" && p.length) {
@@ -353,10 +370,11 @@ export function createAirportScene(container, onFrame) {
       }
       if (nearest && best < 2.5) {
         for (const offset of [-0.12, 0.12]) {
-          const bar = new THREE.Mesh(new THREE.BoxGeometry(1.8 * K, 0.025, 0.16 * K), flat(0xf2d45c));
+          // Span the mapped taxiway width; the paired bars are offset along the taxiway.
+          const bar = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.025, 0.16 * K), flat(0xf2d45c));
           bar.position.set(hold.point.x, 0.19, hold.point.z);
           bar.rotation.y = nearest.angle + Math.PI / 2;
-          bar.translateX(offset);
+          bar.translateZ(offset);
           scene.add(bar);
         }
         const label = hold.tags.ref || hold.tags.name || "HOLD";
