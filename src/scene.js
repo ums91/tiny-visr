@@ -30,8 +30,8 @@ export function createAirportScene(container, onFrame) {
   controls.dampingFactor = 0.07;
   controls.enableRotate = false;
   controls.enablePan = true;
-  controls.minZoom = 0.45;
-  controls.maxZoom = 3.4;
+  controls.minZoom = 0.65;
+  controls.maxZoom = 12;
 
   scene.add(new THREE.HemisphereLight(0xe7f2ff, 0x68715e, 2.25));
   const sun = new THREE.DirectionalLight(0xfff0d8, 2.6);
@@ -96,7 +96,7 @@ export function createAirportScene(container, onFrame) {
   }
   for (const end of [-1, 1]) {
     for (let stripe = -1.7; stripe <= 1.7; stripe += 0.48) {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.035, 0.2), marking);
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.035, 0.48), marking);
       bar.position.set(runwayCenter.x, 0.13, runwayCenter.z);
       bar.rotation.y = runwayAngle;
       bar.translateX(end * (runwayLength / 2 - 5));
@@ -165,9 +165,39 @@ export function createAirportScene(container, onFrame) {
     }
   }
 
+  function groundLabel(label, x, z, size = 1.25) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 256; canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, 256, 128);
+    ctx.fillStyle = "#f4f3e9";
+    ctx.font = "bold 76px Arial";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(String(label).slice(0, 12), 128, 66);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }));
+    sprite.position.set(x, 0.19, z);
+    sprite.scale.set(size * 2, size, 1);
+    scene.add(sprite);
+  }
+
+  function pointInPolygon(point, polygon) {
+    let inside = false;
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+      const a = polygon[i], b = polygon[j];
+      if (((a.z > point.z) !== (b.z > point.z)) &&
+          point.x < (b.x - a.x) * (point.z - a.z) / ((b.z - a.z) || 1e-9) + a.x) inside = !inside;
+    }
+    return inside;
+  }
+
   function setAirfield(ways) {
-    for (const { kind, points } of ways) {
-      if (!points || points.length < 2) continue;
+    const treePoints = [];
+    const woodedAreas = [];
+    for (const feature of ways) {
+      const { kind, points, tags = {} } = feature;
+      if (!points || points.length < 1) continue;
       const p = points.map(Kp);
       const closed = p.length > 3 && Math.hypot(p[0].x - p.at(-1).x, p[0].z - p.at(-1).z) < 0.5;
       if ((kind === "runway" || kind === "taxiway") && closed) {
@@ -188,6 +218,11 @@ export function createAirportScene(container, onFrame) {
           m.receiveShadow = true;
           scene.add(m);
         }
+        const label = tags.ref || tags.name;
+        if (kind === "taxiway" && label) {
+          const mid = p[Math.floor(p.length / 2)];
+          groundLabel(label, mid.x, mid.z, 0.85);
+        }
       } else if (kind === "apron" && p.length > 3) {
         const shape = new THREE.Shape(p.map(v => new THREE.Vector2(v.x, -v.z)));
         const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), mats.apron);
@@ -195,12 +230,55 @@ export function createAirportScene(container, onFrame) {
         mesh.position.y = 0.055;
         mesh.receiveShadow = true;
         scene.add(mesh);
+      } else if (kind === "parking_position" || tags.aeroway === "parking_position") {
+        const q = p[0];
+        groundLabel(tags.ref || tags.name || "STAND", q.x, q.z, 0.7);
+      } else if (kind === "tree" && p.length) {
+        treePoints.push(p[0]);
+      } else if (["wood", "forest", "scrub"].includes(kind) && p.length > 3) {
+        woodedAreas.push(p);
+      } else if (["grass", "meadow", "park"].includes(kind) && p.length > 3) {
+        const shape = new THREE.Shape(p.map(v => new THREE.Vector2(v.x, -v.z)));
+        const lawn = new THREE.Mesh(new THREE.ShapeGeometry(shape), flat(0x718b69));
+        lawn.rotation.x = -Math.PI / 2;
+        lawn.position.y = -0.8;
+        scene.add(lawn);
       } else if (["terminal", "hangar", "building"].includes(kind)) {
-        addBuilding(points, kind);
+        const buildingKind = kind === "building" && /terminal|airport/i.test(tags.name || tags.building || "")
+          ? "terminal" : kind;
+        addBuilding(points, buildingKind);
       }
     }
-  }
 
+    for (const polygon of woodedAreas) {
+      const xs = polygon.map(v => v.x), zs = polygon.map(v => v.z);
+      const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
+      const area = Math.max(0, (maxX - minX) * (maxZ - minZ));
+      const count = Math.min(180, Math.floor(area / 95));
+      let seed = Math.abs(Math.round(minX * 13 + minZ * 7)) || 1;
+      const random = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+      for (let i = 0; i < count; i++) {
+        const q = { x: minX + random() * (maxX - minX), z: minZ + random() * (maxZ - minZ) };
+        if (pointInPolygon(q, polygon)) treePoints.push(q);
+      }
+    }
+    if (treePoints.length) {
+      const trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.1, 0.85, 5), flat(0x69513b), treePoints.length);
+      const crown = new THREE.InstancedMesh(new THREE.ConeGeometry(0.48, 1.65, 6), flat(0x355d43), treePoints.length);
+      const dummy = new THREE.Object3D();
+      treePoints.forEach((q, i) => {
+        const scale = 0.7 + (i % 5) * 0.11;
+        dummy.position.set(q.x, 0.4 * scale, q.z); dummy.scale.setScalar(scale); dummy.updateMatrix(); trunk.setMatrixAt(i, dummy.matrix);
+        dummy.position.set(q.x, 1.35 * scale, q.z); dummy.updateMatrix(); crown.setMatrixAt(i, dummy.matrix);
+      });
+      trunk.instanceMatrix.needsUpdate = true; crown.instanceMatrix.needsUpdate = true;
+      trunk.castShadow = true; crown.castShadow = true;
+      scene.add(trunk, crown);
+    }
+
+    groundLabel("13", threshold13.x + dx / runwayLength * 13, threshold13.z + dz / runwayLength * 13, 1.5);
+    groundLabel("31", threshold31.x - dx / runwayLength * 13, threshold31.z - dz / runwayLength * 13, 1.5);
+  }
   const planes = new Map();
   const wingShape = (span, chord, sweep) => {
     const s = new THREE.Shape();
@@ -307,9 +385,14 @@ export function createAirportScene(container, onFrame) {
     g.add(noseWheel);
 
     // Small airline-colour stripe and tail finish.
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.055, 2.9), accentMat);
-    stripe.position.set(0.26, 0.08, 0.15);
-    g.add(stripe);
+    for (const side of [-1, 1]) {
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.075, 2.9), accentMat);
+      stripe.position.set(side * 0.265, 0.02, 0.15);
+      g.add(stripe);
+    }
+    const rearBand = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.12, 0.42), tailMat);
+    rearBand.position.set(0, 0.02, 1.43);
+    g.add(rearBand);
     g.userData.livery = airline;
     scene.add(g);
     return g;
@@ -330,7 +413,7 @@ export function createAirportScene(container, onFrame) {
 
   const resize = () => {
     const width = Math.max(container.clientWidth, 1), height = Math.max(container.clientHeight, 1);
-    const viewHeight = 330;
+    const viewHeight = 280;
     const aspect = width / height;
     camera.left = -viewHeight * aspect / 2;
     camera.right = viewHeight * aspect / 2;
@@ -341,6 +424,8 @@ export function createAirportScene(container, onFrame) {
   };
   const observer = new ResizeObserver(resize);
   observer.observe(container);
+  camera.zoom = 1.25;
+  camera.updateProjectionMatrix();
   resize();
 
   let frame = 0;
@@ -357,7 +442,7 @@ export function createAirportScene(container, onFrame) {
     setAircraft,
     reset() {
       camera.position.set(0, 430, 430);
-      camera.zoom = 1;
+      camera.zoom = 1.25;
       camera.updateProjectionMatrix();
       controls.target.set(0, 0, 0);
       controls.update();
