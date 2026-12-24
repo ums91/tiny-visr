@@ -2,148 +2,347 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { toLocal } from "./airfield.js";
 
+const K = 0.1;
+const flat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.92, ...extra });
+
 export function createAirportScene(container, onFrame) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x9db8c9);
-  scene.fog = new THREE.Fog(0x9db8c9, 260, 720);
-  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 1200);
-  camera.position.set(190, 165, 215);
+  scene.background = new THREE.Color(0x9db2bd);
+  scene.fog = new THREE.Fog(0x9db2bd, 500, 1100);
+
+  // Tiny BLR-inspired miniature presentation: parallel projection from 45 degrees.
+  const camera = new THREE.OrthographicCamera(-260, 260, 260, -260, 0.1, 1800);
+  camera.position.set(0, 430, 430);
+  camera.lookAt(0, 0, 0);
+
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1.08;
   container.appendChild(renderer.domElement);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0, 0, 0);
   controls.enableDamping = true;
-  controls.dampingFactor = 0.06;
-  controls.maxPolarAngle = Math.PI * 0.48;
-  controls.minDistance = 45;
-  controls.maxDistance = 520;
-  scene.add(new THREE.HemisphereLight(0xdcecff, 0x59634f, 2.1));
-  const sun = new THREE.DirectionalLight(0xfff0d8, 2.4);
-  sun.position.set(-120, 190, 100);
+  controls.dampingFactor = 0.07;
+  controls.enableRotate = false;
+  controls.enablePan = true;
+  controls.minZoom = 0.45;
+  controls.maxZoom = 3.4;
+
+  scene.add(new THREE.HemisphereLight(0xe7f2ff, 0x68715e, 2.25));
+  const sun = new THREE.DirectionalLight(0xfff0d8, 2.6);
+  sun.position.set(-180, 260, 120);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.camera.left = -360;
+  sun.shadow.camera.right = 360;
+  sun.shadow.camera.top = 360;
+  sun.shadow.camera.bottom = -360;
   scene.add(sun);
 
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 700), new THREE.MeshStandardMaterial({ color: 0x71866d, roughness: 1 }));
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(1100, 950),
+    flat(0x788d73)
+  );
   ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -1.2;
+  ground.position.y = -1.4;
   ground.receiveShadow = true;
   scene.add(ground);
-  const flat = color => new THREE.MeshStandardMaterial({ color, roughness: 0.95, side: THREE.DoubleSide });
-  const mats = { runway: flat(0x343b42), taxiway: flat(0xb1a88d), apron: flat(0x969b9b), terminal: flat(0xd8d5ca), hangar: flat(0x8d9aa5), building: flat(0xc7bfae) };
-  const K = 0.1;
 
-  // Published AAI runway reference geometry, independent of Overpass availability.
-  const threshold13 = toLocal(33.9991667, 74.76), threshold31 = toLocal(33.9752778, 74.7875);
+  // Soft green airport perimeter panels and low wooded ridges, kept deliberately subdued.
+  const terrainMat = flat(0x6f856d);
+  for (let i = 0; i < 14; i++) {
+    const ridge = new THREE.Mesh(new THREE.CylinderGeometry(22 + (i % 4) * 5, 30 + (i % 3) * 7, 9 + (i % 4) * 3, 7), terrainMat);
+    const angle = i / 14 * Math.PI * 2;
+    ridge.position.set(Math.cos(angle) * (390 + (i % 3) * 30), 2, Math.sin(angle) * (330 + (i % 4) * 22));
+    ridge.scale.set(1.8, 1, 0.7);
+    ridge.castShadow = true;
+    scene.add(ridge);
+  }
+
+  const mats = {
+    runway: flat(0x343a40), taxiway: flat(0xb2ad9f), apron: flat(0xaaaead),
+    terminal: flat(0xd7d5cc), hangar: flat(0x8998a0), building: flat(0xbab8ac)
+  };
+  const marking = flat(0xf2f0e6);
+  const darkGlass = new THREE.MeshStandardMaterial({ color: 0x426274, roughness: 0.34, metalness: 0.12 });
+  const roofMat = flat(0x8b9698);
+  const Kp = p => ({ x: p.x * K, z: p.z * K });
+
+  // Published AAI runway threshold reference geometry.
+  const threshold13 = Kp(toLocal(33.9991667, 74.76));
+  const threshold31 = Kp(toLocal(33.9752778, 74.7875));
   const dx = threshold31.x - threshold13.x, dz = threshold31.z - threshold13.z;
-  const runwayLength = Math.hypot(dx, dz) * K;
-  const runwayCenter = { x: (threshold13.x + threshold31.x) * K / 2, z: (threshold13.z + threshold31.z) * K / 2 };
-  const runway = new THREE.Mesh(new THREE.BoxGeometry(runwayLength, 0.16, 4.6), flat(0x343b42));
+  const runwayLength = Math.hypot(dx, dz);
+  const runwayCenter = { x: (threshold13.x + threshold31.x) / 2, z: (threshold13.z + threshold31.z) / 2 };
+  const runwayAngle = -Math.atan2(dz, dx);
+  const runway = new THREE.Mesh(new THREE.BoxGeometry(runwayLength, 0.18, 4.6), mats.runway);
   runway.position.set(runwayCenter.x, 0.02, runwayCenter.z);
-  runway.rotation.y = -Math.atan2(dz, dx);
+  runway.rotation.y = runwayAngle;
   runway.receiveShadow = true;
   scene.add(runway);
-  const runwayMarking = new THREE.MeshStandardMaterial({ color: 0xe8e8df, roughness: 0.8 });
-  for (let along = -runwayLength / 2 + 9; along < runwayLength / 2 - 7; along += 5) {
-    const dash = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.025, 0.12), runwayMarking);
-    dash.position.set(runwayCenter.x, 0.115, runwayCenter.z);
-    dash.rotation.y = runway.rotation.y;
+
+  // Runway centreline, threshold piano keys, edge lights and runway numbers.
+  for (let along = -runwayLength / 2 + 8; along < runwayLength / 2 - 7; along += 5.2) {
+    const dash = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.025, 0.12), marking);
+    dash.position.set(runwayCenter.x, 0.12, runwayCenter.z);
+    dash.rotation.y = runwayAngle;
     dash.translateX(along);
     scene.add(dash);
   }
-  for (const end of [-1, 1]) for (let stripe = -1.65; stripe <= 1.65; stripe += 0.55) {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.03, 0.22), runwayMarking);
-    bar.position.set(runwayCenter.x, 0.12, runwayCenter.z);
-    bar.rotation.y = runway.rotation.y;
-    bar.translateX(end * (runwayLength / 2 - 5));
-    bar.translateZ(stripe);
-    scene.add(bar);
+  for (const end of [-1, 1]) {
+    for (let stripe = -1.7; stripe <= 1.7; stripe += 0.48) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.035, 0.2), marking);
+      bar.position.set(runwayCenter.x, 0.13, runwayCenter.z);
+      bar.rotation.y = runwayAngle;
+      bar.translateX(end * (runwayLength / 2 - 5));
+      bar.translateZ(stripe);
+      scene.add(bar);
+    }
+    for (let edge = -1; edge <= 1; edge += 2) {
+      for (let n = -1; n <= 1; n++) {
+        const light = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.16), flat(0xdce9e9, { emissive: 0x9bbfc5, emissiveIntensity: 0.45 }));
+        light.position.set(runwayCenter.x, 0.15, runwayCenter.z);
+        light.rotation.y = runwayAngle;
+        light.translateX(end * (runwayLength / 2 - 1.2));
+        light.translateZ(edge * 2.36);
+        scene.add(light);
+      }
+    }
+  }
+
+  function addBuilding(points, kind) {
+    const mat = mats[kind];
+    if (!mat || points.length < 4) return;
+    const p = points.map(q => new THREE.Vector2(q.x * K, -q.z * K));
+    const shape = new THREE.Shape(p);
+    const h = kind === "terminal" ? 1.8 : kind === "hangar" ? 1.15 : 0.75;
+    const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false }), mat);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.y = 0.06;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+
+    if (kind === "terminal") {
+      // Low roof cap, glazed landside/apron facade and rooftop plant.
+      const xs = p.map(v => v.x), zs = p.map(v => v.y);
+      const minX = Math.min(...xs), maxX = Math.max(...xs), minZ = Math.min(...zs), maxZ = Math.max(...zs);
+      const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(maxX - minX, 0.18, maxZ - minZ), roofMat);
+      roof.position.set(cx, h + 0.17, -cz);
+      roof.castShadow = true;
+      scene.add(roof);
+      const span = Math.max(maxX - minX, maxZ - minZ);
+      const facade = new THREE.Mesh(new THREE.BoxGeometry(span * 0.72, 0.65, 0.035), darkGlass);
+      facade.position.set(cx, 0.58, -maxZ - 0.02);
+      scene.add(facade);
+      for (let i = 0; i < 5; i++) {
+        const plant = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.28, 0.7), flat(0x778184));
+        plant.position.set(cx - span * 0.28 + i * span * 0.14, h + 0.36, -cz);
+        scene.add(plant);
+      }
+      // Jet-bridge-like covered piers facing the apron.
+      for (let i = 0; i < 3; i++) {
+        const bridge = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.42, 0.48), flat(0xc5c9c7));
+        bridge.position.set(cx - span * 0.25 + i * span * 0.25, 0.9, -maxZ - 2.2);
+        bridge.castShadow = true;
+        scene.add(bridge);
+        const support = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.85, 0.22), flat(0x737e82));
+        support.position.set(bridge.position.x + 1.25, 0.48, bridge.position.z);
+        scene.add(support);
+      }
+    } else if (kind === "hangar") {
+      const xs = p.map(v => v.x), zs = p.map(v => v.y);
+      const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
+      const door = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.65, 0.04), darkGlass);
+      door.position.set(cx, 0.48, -Math.max(...zs) - 0.025);
+      scene.add(door);
+    }
   }
 
   function setAirfield(ways) {
     for (const { kind, points } of ways) {
-      const mat = mats[kind];
-      if (!mat || points.length < 2) continue;
-      const p = points.map(q => new THREE.Vector2(q.x * K, q.z * K));
-      const closed = p.length > 3 && p[0].distanceTo(p[p.length - 1]) < 0.5;
+      if (!points || points.length < 2) continue;
+      const p = points.map(Kp);
+      const closed = p.length > 3 && Math.hypot(p[0].x - p.at(-1).x, p[0].z - p.at(-1).z) < 0.5;
       if ((kind === "runway" || kind === "taxiway") && closed) {
-        const shape = new THREE.Shape(p.slice(0, -1).map(v => new THREE.Vector2(v.x, -v.y)));
-        const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), mat);
+        const shape = new THREE.Shape(p.slice(0, -1).map(v => new THREE.Vector2(v.x, -v.z)));
+        const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), mats[kind]);
         mesh.rotation.x = -Math.PI / 2;
         mesh.position.y = kind === "runway" ? 0.12 : 0.08;
+        mesh.receiveShadow = true;
         scene.add(mesh);
       } else if (kind === "runway" || kind === "taxiway") {
         const width = kind === "runway" ? 4.6 : 1.8, y = kind === "runway" ? 0.12 : 0.08;
         for (let i = 1; i < p.length; i++) {
-          const d = p[i].clone().sub(p[i - 1]), c = p[i].clone().add(p[i - 1]).multiplyScalar(0.5);
-          const m = new THREE.Mesh(new THREE.BoxGeometry(d.length(), 0.1, width), mat);
-          m.position.set(c.x, y, c.y);
+          const d = new THREE.Vector2(p[i].x - p[i - 1].x, p[i].z - p[i - 1].z);
+          const c = { x: (p[i].x + p[i - 1].x) / 2, z: (p[i].z + p[i - 1].z) / 2 };
+          const m = new THREE.Mesh(new THREE.BoxGeometry(d.length(), 0.1, width), mats[kind]);
+          m.position.set(c.x, y, c.z);
           m.rotation.y = -Math.atan2(d.y, d.x);
+          m.receiveShadow = true;
           scene.add(m);
         }
-      } else if (p.length > 3) {
-        const shape = new THREE.Shape(p.map(v => new THREE.Vector2(v.x, -v.y)));
-        const h = kind === "apron" ? 0.04 : kind === "terminal" ? 1.4 : 0.6;
-        const m = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false }), mat);
-        m.rotation.x = -Math.PI / 2;
-        scene.add(m);
+      } else if (kind === "apron" && p.length > 3) {
+        const shape = new THREE.Shape(p.map(v => new THREE.Vector2(v.x, -v.z)));
+        const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape), mats.apron);
+        mesh.rotation.x = -Math.PI / 2;
+        mesh.position.y = 0.055;
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+      } else if (["terminal", "hangar", "building"].includes(kind)) {
+        addBuilding(points, kind);
       }
     }
   }
 
   const planes = new Map();
-  function makePlane() {
-    const bodyMat = flat(0xf4f5f6), wingMat = flat(0xe3e7eb), tailMat = flat(0x687783), accentMat = flat(0xb8c2ca);
+  const wingShape = (span, chord, sweep) => {
+    const s = new THREE.Shape();
+    s.moveTo(-chord * 0.5, -0.25);
+    s.lineTo(-chord * 0.5 + sweep, span * 0.5);
+    s.lineTo(chord * 0.5 + sweep * 0.25, span * 0.5);
+    s.lineTo(chord * 0.5, 0.25);
+    s.lineTo(chord * 0.5, -0.25);
+    s.lineTo(chord * 0.5 + sweep * 0.25, -span * 0.5);
+    s.lineTo(-chord * 0.5 + sweep, -span * 0.5);
+    s.lineTo(-chord * 0.5, -0.25);
+    return s;
+  };
+
+  function makePlane(a) {
     const g = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 3, 4, 10), bodyMat);
+    const white = flat(0xf3f5f6), wingMat = flat(0xdfe5e9), dark = flat(0x29333b);
+    const airline = a.airlineCode ?? "UNK";
+    const bodyMat = white.clone();
+    const tailMat = flat(a.airlineColor ?? 0x536575);
+    const accentMat = flat(a.airlineAccent ?? 0xb8c2ca);
+    const engineMat = flat(a.airlineColor ?? 0x536575);
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.27, 3.45, 5, 12), bodyMat);
     body.rotation.x = Math.PI / 2;
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.1, 0.7), wingMat);
-    const tailplane = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.1, 0.4), wingMat);
-    tailplane.position.z = 1.5;
-    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.8, 0.5), tailMat);
-    fin.position.set(0, 0.5, 1.5);
-    const accent = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.52), accentMat);
-    accent.position.set(0.01, 0.72, 1.5);
-    g.add(body, wing, tailplane, fin, accent);
-    g.userData.livery = { tail: tailMat, accent: accentMat, code: "" };
+    body.castShadow = true;
+    g.add(body);
+
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.265, 0.72, 12), white);
+    nose.rotation.x = -Math.PI / 2;
+    nose.position.z = -2.02;
+    nose.castShadow = true;
+    g.add(nose);
+    const tailCone = new THREE.Mesh(new THREE.ConeGeometry(0.21, 0.42, 12), white);
+    tailCone.rotation.x = Math.PI / 2;
+    tailCone.position.z = 1.94;
+    g.add(tailCone);
+
+    const wing = new THREE.Mesh(new THREE.ExtrudeGeometry(wingShape(4.6, 1.1, 0.55), { depth: 0.11, bevelEnabled: false }), wingMat);
+    wing.rotation.x = Math.PI / 2;
+    wing.position.y = -0.02;
+    wing.castShadow = true;
+    g.add(wing);
+    const tailplane = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.09, 0.52), wingMat);
+    tailplane.position.set(0, 0.12, 1.62);
+    g.add(tailplane);
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.95, 0.82), tailMat);
+    fin.position.set(0, 0.54, 1.55);
+    fin.castShadow = true;
+    g.add(fin);
+    const finAccent = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.22, 0.58), accentMat);
+    finAccent.position.set(0, 0.94, 1.52);
+    g.add(finAccent);
+
+    // Twin under-wing turbofans with intake faces and nacelle lips.
+    for (const side of [-1, 1]) {
+      const x = side * 1.23;
+      const nacelle = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.28, 1.02, 14), engineMat);
+      nacelle.rotation.x = Math.PI / 2;
+      nacelle.position.set(x, -0.12, 0.12);
+      nacelle.castShadow = true;
+      g.add(nacelle);
+      const intake = new THREE.Mesh(new THREE.CircleGeometry(0.205, 16), dark);
+      intake.rotation.y = Math.PI;
+      intake.position.set(x, -0.12, -0.405);
+      g.add(intake);
+      const hub = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), flat(0x9ca8ad));
+      hub.position.set(x, -0.12, -0.43);
+      g.add(hub);
+      const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.24, 0.48), wingMat);
+      pylon.position.set(x, -0.12, 0.15);
+      g.add(pylon);
+    }
+
+    // Cockpit glazing and cabin windows.
+    const cockpit = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.13, 0.2), dark);
+    cockpit.position.set(0, 0.22, -1.65);
+    g.add(cockpit);
+    for (let i = 0; i < 13; i++) {
+      for (const side of [-1, 1]) {
+        const window = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 4), dark);
+        window.scale.set(0.65, 0.65, 1);
+        window.position.set(side * 0.255, 0.08, -1.25 + i * 0.19);
+        g.add(window);
+      }
+    }
+
+    // Main and nose landing gear with paired dark tyres.
+    const wheelMat = flat(0x20262b);
+    for (const x of [-0.52, 0.52]) {
+      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.35, 6), dark);
+      strut.position.set(x, -0.36, 0.82);
+      g.add(strut);
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.09, 10), wheelMat);
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(x, -0.53, 0.82);
+      g.add(wheel);
+    }
+    const noseStrut = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.28, 6), dark);
+    noseStrut.position.set(0, -0.35, -1.35);
+    g.add(noseStrut);
+    const noseWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.08, 10), wheelMat);
+    noseWheel.rotation.z = Math.PI / 2;
+    noseWheel.position.set(0, -0.48, -1.35);
+    g.add(noseWheel);
+
+    // Small airline-colour stripe and tail finish.
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.055, 2.9), accentMat);
+    stripe.position.set(0.26, 0.08, 0.15);
+    g.add(stripe);
+    g.userData.livery = airline;
     scene.add(g);
     return g;
   }
 
   function setAircraft(list) {
     const keep = new Set(list.map(a => a.key));
-    for (const [key, g] of planes) if (!keep.has(key)) { scene.remove(g); planes.delete(key); }
+    for (const [key, g] of planes) {
+      if (!keep.has(key)) { scene.remove(g); planes.delete(key); }
+    }
     for (const a of list) {
-      const g = planes.get(a.key) ?? makePlane();
-      planes.set(a.key, g);
-      g.position.set(a.x * K, a.y * K + 0.6, a.z * K);
+      let g = planes.get(a.key);
+      if (!g) { g = makePlane(a); planes.set(a.key, g); }
+      g.position.set(a.x * K, Math.max(0, a.y * K) + 0.65, a.z * K);
       g.rotation.y = -a.heading;
-      const livery = g.userData.livery;
-      const code = a.airlineCode ?? "UNK";
-      if (livery.code !== code) {
-        livery.code = code;
-        livery.tail.color.setHex(a.airlineColor ?? 0x687783);
-        livery.accent.color.setHex(a.airlineAccent ?? 0xb8c2ca);
-      }
     }
   }
 
   const resize = () => {
     const width = Math.max(container.clientWidth, 1), height = Math.max(container.clientHeight, 1);
-    camera.aspect = width / height;
+    const viewHeight = 330;
+    const aspect = width / height;
+    camera.left = -viewHeight * aspect / 2;
+    camera.right = viewHeight * aspect / 2;
+    camera.top = viewHeight / 2;
+    camera.bottom = -viewHeight / 2;
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
   };
   const observer = new ResizeObserver(resize);
   observer.observe(container);
   resize();
+
   let frame = 0;
   const animate = () => {
     frame = requestAnimationFrame(animate);
@@ -152,10 +351,14 @@ export function createAirportScene(container, onFrame) {
     renderer.render(scene, camera);
   };
   animate();
+
   return {
-    setAirfield, setAircraft,
+    setAirfield,
+    setAircraft,
     reset() {
-      camera.position.set(190, 165, 215);
+      camera.position.set(0, 430, 430);
+      camera.zoom = 1;
+      camera.updateProjectionMatrix();
       controls.target.set(0, 0, 0);
       controls.update();
     },
