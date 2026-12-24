@@ -412,16 +412,19 @@ export function createAirportScene(container, onFrame) {
     groundLabel("31", threshold31.x - dx / runwayLength * 13, threshold31.z - dz / runwayLength * 13, 1.5, runwayAngle);
   }
   const planes = new Map();
+  // Wing outline is drawn in plan view: X is wingspan, Y becomes aircraft Z after rotation.
   const wingShape = (span, chord, sweep) => {
     const s = new THREE.Shape();
-    s.moveTo(-chord * 0.5, -0.25);
-    s.lineTo(-chord * 0.5 + sweep, span * 0.5);
-    s.lineTo(chord * 0.5 + sweep * 0.25, span * 0.5);
-    s.lineTo(chord * 0.5, 0.25);
-    s.lineTo(chord * 0.5, -0.25);
-    s.lineTo(chord * 0.5 + sweep * 0.25, -span * 0.5);
-    s.lineTo(-chord * 0.5 + sweep, -span * 0.5);
-    s.lineTo(-chord * 0.5, -0.25);
+    const tip = span / 2;
+    s.moveTo(-0.34, -chord * 0.5);
+    s.lineTo(-tip, -chord * 0.5 + sweep);
+    s.lineTo(-tip, chord * 0.5 + sweep * 0.18);
+    s.lineTo(-0.34, chord * 0.42);
+    s.lineTo(0.34, chord * 0.42);
+    s.lineTo(tip, chord * 0.5 + sweep * 0.18);
+    s.lineTo(tip, -chord * 0.5 + sweep);
+    s.lineTo(0.34, -chord * 0.5);
+    s.closePath();
     return s;
   };
 
@@ -452,13 +455,25 @@ export function createAirportScene(container, onFrame) {
     tailCone.position.z = 1.94;
     g.add(tailCone);
 
-    const wing = new THREE.Mesh(new THREE.ExtrudeGeometry(wingShape(4.6, 1.1, 0.55), { depth: 0.11, bevelEnabled: false }), wingMat);
+    const wing = new THREE.Mesh(new THREE.ExtrudeGeometry(wingShape(4.7, 1.25, 0.62), { depth: 0.12, bevelEnabled: false }), wingMat);
     wing.rotation.x = Math.PI / 2;
-    wing.position.y = -0.02;
+    wing.position.y = -0.015;
     wing.castShadow = true;
+    wing.receiveShadow = true;
     g.add(wing);
-    const tailplane = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.09, 0.52), wingMat);
-    tailplane.position.set(0, 0.12, 1.62);
+    const tailplaneShape = new THREE.Shape();
+    tailplaneShape.moveTo(-0.16, -0.18);
+    tailplaneShape.lineTo(-0.92, 0.12);
+    tailplaneShape.lineTo(-0.92, 0.42);
+    tailplaneShape.lineTo(-0.16, 0.28);
+    tailplaneShape.lineTo(0.16, 0.28);
+    tailplaneShape.lineTo(0.92, 0.42);
+    tailplaneShape.lineTo(0.92, 0.12);
+    tailplaneShape.lineTo(0.16, -0.18);
+    tailplaneShape.closePath();
+    const tailplane = new THREE.Mesh(new THREE.ExtrudeGeometry(tailplaneShape, { depth: 0.08, bevelEnabled: false }), wingMat);
+    tailplane.rotation.x = Math.PI / 2;
+    tailplane.position.set(0, 0.13, 1.55);
     g.add(tailplane);
     const fin = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.95, 0.82), tailMat);
     fin.position.set(0, 0.54, 1.55);
@@ -547,6 +562,33 @@ export function createAirportScene(container, onFrame) {
     const rearBand = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.12, 0.42), tailMat);
     rearBand.position.set(0, 0.02, 1.43);
     g.add(rearBand);
+
+    // Aircraft exterior lighting: steady red/green navigation lamps, red anti-collision
+    // beacons, white wingtip strobes, tail strobe and forward landing lights.
+    const lamp = (color, intensity = 2.2, size = 0.075) => new THREE.Mesh(
+      new THREE.SphereGeometry(size, 8, 6),
+      new THREE.MeshBasicMaterial({ color, toneMapped: false })
+    );
+    const navRed = lamp(0xff1828, 2.5, 0.075);
+    navRed.position.set(-2.38, 0.02, 0.12);
+    const navGreen = lamp(0x19e879, 2.5, 0.075);
+    navGreen.position.set(2.38, 0.02, 0.12);
+    const beaconTop = lamp(0xff2020, 3.5, 0.09);
+    beaconTop.position.set(0, 0.34, 0.15);
+    const beaconBottom = lamp(0xff2020, 3.5, 0.085);
+    beaconBottom.position.set(0, -0.27, 0.15);
+    const strobeLeft = lamp(0xffffff, 3.8, 0.085);
+    strobeLeft.position.set(-2.38, 0.03, 0.12);
+    const strobeRight = lamp(0xffffff, 3.8, 0.085);
+    strobeRight.position.set(2.38, 0.03, 0.12);
+    const tailStrobe = lamp(0xffffff, 3.5, 0.07);
+    tailStrobe.position.set(0, 0.18, 1.98);
+    const landingLeft = lamp(0xffffff, 2.8, 0.065);
+    landingLeft.position.set(-0.72, 0.02, -0.48);
+    const landingRight = lamp(0xffffff, 2.8, 0.065);
+    landingRight.position.set(0.72, 0.02, -0.48);
+    g.add(navRed, navGreen, beaconTop, beaconBottom, strobeLeft, strobeRight, tailStrobe, landingLeft, landingRight);
+    g.userData.aircraftLights = { beaconTop, beaconBottom, strobeLeft, strobeRight, tailStrobe };
     g.userData.livery = airline;
     scene.add(g);
     return g;
@@ -560,8 +602,21 @@ export function createAirportScene(container, onFrame) {
     for (const a of list) {
       let g = planes.get(a.key);
       if (!g) { g = makePlane(a); planes.set(a.key, g); }
-      g.position.set(a.x * K, Math.max(0, a.y * K) + 0.65, a.z * K);
+      // Compress only vertical scale so aircraft at normal cruise levels remain in the
+      // airport camera's view while horizontal map distances retain their true scale.
+      g.position.set(a.x * K, Math.max(0, a.y * 0.018) + 0.65, a.z * K);
       g.rotation.y = -a.heading;
+      const lights = g.userData.aircraftLights;
+      if (lights) {
+        const phase = Date.now() % 1000;
+        const beaconOn = phase < 180 || (phase > 500 && phase < 680);
+        const strobeOn = phase < 100 || (phase > 500 && phase < 600);
+        lights.beaconTop.visible = beaconOn;
+        lights.beaconBottom.visible = beaconOn;
+        lights.strobeLeft.visible = strobeOn;
+        lights.strobeRight.visible = strobeOn;
+        lights.tailStrobe.visible = strobeOn;
+      }
     }
   }
 
