@@ -6,22 +6,47 @@ export const toLocal = (lat, lon) => ({
   z: -(lat - ARP.lat) * M
 });
 
-const KEY = "visr-osm-v1";
-const QUERY = `[out:json][timeout:60];(way["aeroway"](33.96,74.73,34.02,74.82);way["building"](33.975,74.76,34.0,74.8););out geom;`;
+const KEY = "visr-osm-v2";
+const BBOX = "(33.96,74.73,34.02,74.82)";
+const QUERY = `[out:json][timeout:75];(
+  way["aeroway"]${BBOX};
+  way["building"]${BBOX};
+  way["natural"~"wood|scrub"]${BBOX};
+  way["landuse"~"forest|grass|meadow"]${BBOX};
+  way["leisure"="park"]${BBOX};
+  node["natural"="tree"]${BBOX};
+);out tags geom;`;
 
-// OpenStreetMap airfield, cached for a week. Throws if unavailable.
+function normalize(element) {
+  const tags = element.tags ?? {};
+  const geometry = element.geometry ?? (Number.isFinite(element.lat) ? [{ lat: element.lat, lon: element.lon }] : []);
+  if (!geometry.length) return null;
+  const kind = tags.aeroway ?? (tags.building ? "building" : tags.natural ?? tags.landuse ?? tags.leisure ?? "other");
+  return {
+    id: element.id,
+    elementType: element.type,
+    kind,
+    tags,
+    points: geometry.map(p => toLocal(p.lat, p.lon))
+  };
+}
+
+// OSM is candidate geometry, not surveyed or operational airport data.
 export async function loadAirfield() {
   try {
-    const c = JSON.parse(localStorage.getItem(KEY));
-    if (c && Date.now() - c.at < 6048e5) return c.ways;
+    const cached = JSON.parse(localStorage.getItem(KEY));
+    if (cached && Date.now() - cached.at < 604800000 && cached.features?.length) return cached.features;
   } catch {}
-  const res = await fetch("https://overpass-api.de/api/interpreter", { method: "POST", body: new URLSearchParams({ data: QUERY }) });
+
+  const res = await fetch("https://overpass-api.de/api/interpreter", {
+    method: "POST",
+    body: new URLSearchParams({ data: QUERY }),
+    signal: AbortSignal.timeout(85000)
+  });
   if (!res.ok) throw new Error(`Overpass ${res.status}`);
-  const ways = (await res.json()).elements.filter(e => e.geometry).map(e => ({
-    kind: e.tags?.aeroway ?? "building",
-    points: e.geometry.map(p => toLocal(p.lat, p.lon))
-  }));
-  if (!ways.some(w => w.kind === "runway")) throw new Error("No runway in OSM reply");
-  try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), ways })); } catch {}
-  return ways;
+  const payload = await res.json();
+  const features = (payload.elements ?? []).map(normalize).filter(Boolean);
+  if (!features.some(feature => feature.kind === "runway")) throw new Error("No runway in OSM reply");
+  try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), features })); } catch {}
+  return features;
 }
