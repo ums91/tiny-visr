@@ -1,7 +1,7 @@
 import "./style.css";
 import { createAirportScene } from "./scene.js";
 import { ARP, loadAirfield } from "./airfield.js";
-import { DELAY, POLL_INTERVAL, fetchAircraft, feedSource, ingest, sample } from "./traffic.js";
+import { DELAY, fetchAircraft, feedSource, ingest, nextPollInterval, sample } from "./traffic.js";
 import { demoAircraft } from "./simulation.js";
 
 const $ = id => document.getElementById(id);
@@ -25,12 +25,12 @@ function render(list) {
 }
 
 async function poll() {
-  $("status").textContent = "CHECKING ADS-B";
+  $("status").textContent = "CHECKING AIRCRAFT";
   let settled = false;
   const watchdog = setTimeout(() => {
     if (!settled) {
       live = false;
-      $("status").textContent = "NO FEED · DEMO";
+      $("status").textContent = "FEED DELAYED";
     }
   }, 9000);
   try {
@@ -41,16 +41,16 @@ async function poll() {
     const sourceLabel = feedSource === "local-receiver" ? "LOCAL RECEIVER" : "ADSB.LOL";
     $("status").textContent = aircraft.length
       ? `LIVE · ${sourceLabel} · ${aircraft.length} RETURNS`
-      : `LIVE · ${sourceLabel} · NO POSITIONED AIRCRAFT`;
+      : `LIVE · ${sourceLabel} · NO RETURNS`;
   } catch (error) {
     settled = true;
     live = false;
-    console.warn("ADS-B feed unavailable; showing demo traffic:", error);
+    console.warn("Live aircraft feed unavailable:", error);
     $("status").textContent = "NO FEED · DEMO";
   } finally {
     clearTimeout(watchdog);
   }
-  setTimeout(poll, POLL_INTERVAL);
+  setTimeout(poll, nextPollInterval());
 }
 
 async function weather() {

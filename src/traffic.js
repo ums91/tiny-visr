@@ -3,7 +3,9 @@ import { ARP, toLocal } from "./airfield.js";
 const PROXY_URL = (import.meta.env?.VITE_ADSB_PROXY_URL ?? "").replace(/\/$/, "");
 const LOCAL_BRIDGE_URL = (import.meta.env?.VITE_LOCAL_BRIDGE_URL ?? "http://127.0.0.1:8787").replace(/\/$/, "");
 export const DELAY = 12000;
-export const POLL_INTERVAL = 300000;
+// The local receiver is inexpensive on the LAN. The public fallback is deliberately polled less often.
+export const LOCAL_POLL_INTERVAL = 15000;
+export const ADSB_FALLBACK_POLL_INTERVAL = 90000;
 export let feedSource = "none";
 
 const AIRLINES = [
@@ -32,7 +34,6 @@ async function readAircraft(url, label) {
 
 export async function fetchAircraft() {
   const errors = [];
-
   try {
     const aircraft = await readAircraft(LOCAL_BRIDGE_URL + "/aircraft", "Local receiver bridge");
     feedSource = "local-receiver";
@@ -57,6 +58,10 @@ export async function fetchAircraft() {
 
   feedSource = "none";
   throw new Error(errors.join("; "));
+}
+
+export function nextPollInterval() {
+  return feedSource === "local-receiver" ? LOCAL_POLL_INTERVAL : ADSB_FALLBACK_POLL_INTERVAL;
 }
 
 export function ingest(tracks, list, now = Date.now()) {
