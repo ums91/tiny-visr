@@ -1,6 +1,6 @@
 # Tiny BLR
 
-A small live model of Kempegowda International Airport, Bengaluru: real flights landing, taxiing to their stands and
+A small live model of SXR International Airport: real flights landing, taxiing to their stands and
 leaving again, on a map drawn from OpenStreetMap.
 
 ## Run it
@@ -16,12 +16,11 @@ sources only while a page is open, and restarts itself when its code changes.
 
 | What | Source | How often |
 |---|---|---|
-| Aircraft positions within 40 nm | adsb.fi, and adsb.lol (hears far more at BLR) within its daily quota (500, or 1,000 with a free key in .env as ADSB_LOL_KEY) | adsb.fi every 6 s; adsb.lol about every 10–30 s while the field is busy, 1.5–3 min while it is still |
+| Aircraft positions within 40 nm | adsb.fi, and adsb.lol (hears far more at SXR) within its daily quota (500, or 1,000 with a free key in .env as ADSB_LOL_KEY) | adsb.fi every 6 s; adsb.lol about every 10–30 s while the field is busy, 1.5–3 min while it is still |
 | Where each callsign flies | Virtual Radar Server standing data (CC0), via vrs-standing-data.adsb.lol | once per callsign |
 | Who each aircraft is (model, operator, year built) | Virtual Radar Server standing data (CC0), on GitHub | once per transponder prefix a week |
 | Gates and the airport's milestones | the airport website's flight feed: **off**, see below | every 60 s |
 | Weather | aviationweather.gov METAR for VOBL | every 10 min |
-| BMTC's buses' positions | BMTC, as republished by reclaim.city (no licence stated), cut to the map's box | every 60 s (never closer than 30 s), while the page is open |
 | Which buses are the airport service (Vayu Vajra) | BMTC's static GTFS via reclaim's India_GTFS, from Vonter/bmtc-gtfs (ODbL) | by hand: `node tools/data/bmtc-routes.mjs --fresh` |
 | Map | OpenStreetMap | once a month |
 
@@ -29,7 +28,7 @@ sources only while a page is open, and restarts itself when its code changes.
 
 The airport's website shows, for every flight, its gate and the airport's own milestones (off block, airborne, landed,
 on block). The gateway behind it answers only requests that come from the airport's own website: anything else gets
-"Unknown Origin". Tiny BLR does not pretend to be that website, so the feed is off, and the model works from what
+"Unknown Origin". Tiny SXR does not pretend to be that website, so the feed is off, and the model works from what
 receivers hear: it times landings, take-offs and taxiing itself, and marks those times "seen".
 
 The code for the feed is still here (`src/feeds.mjs`). If the airport agrees to let you use it, `AIRPORT_FEED=1 npm
