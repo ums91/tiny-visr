@@ -2,6 +2,7 @@
 
 A small live model of SXR International Airport: real flights landing, taxiing to their stands and
 leaving again, on a map drawn from OpenStreetMap.
+https://tiny-visr-production.up.railway.app
 
 ## Run it
 
