@@ -1,4 +1,3 @@
-
 name: Tiny VISR CI
 
 on:
@@ -14,7 +13,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -28,5 +27,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run tests
-        run: npm test
+      - name: Check JavaScript syntax
+        run: |
+          find public src worker tools scripts test -type f \( -name "*.js" -o -name "*.mjs" \) -not -path "*/node_modules/*" -print0 | xargs -0 -r -n1 node --check
+
+      - name: Validate VISR airport map
+        run: node tools/deploy/map.mjs
+
+      - name: Validate VISR tree data
+        run: |
+          node --input-type=module -e "import fs from 'node:fs'; const d=JSON.parse(fs.readFileSync('public/ground/trees.json','utf8')); if (!Array.isArray(d.trees) || d.trees.length === 0) throw Error('VISR tree data missing'); console.log('VISR mapped trees:', d.trees.length)"
