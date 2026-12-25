@@ -11,8 +11,8 @@ import rasterio
 from rasterio.warp import transform
 from PIL import Image, ImageFilter
 
-SCENE = sys.argv[1] if len(sys.argv) > 1 else 'S2B_T43PGQ_20260313T052208_L2A'
-ORIGIN = (13.1983, 77.7065)  # as public/shared/geo.js
+SCENE = sys.argv[1] if len(sys.argv) > 1 else 'S2C_T43SDT_20261215T055239_L2A'
+ORIGIN = (33.9877778, 74.7744444)  # as public/shared/geo.js
 EXTENT = (-4300, -3500, 5100, 5500)  # map metres: x0, y0, x1, y1, round the map's data with a margin
 M_PER_PX = 10  # Sentinel-2's own resolution
 
@@ -27,7 +27,7 @@ X, Y = np.meshgrid(gx, gy)
 lat = ORIGIN[0] + Y / KY
 lon = ORIGIN[1] + X / KX
 year, month = SCENE.split('_')[2][:4], int(SCENE.split('_')[2][4:6])
-url = f'/vsicurl/https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/43/P/GQ/{year}/{month}/{SCENE}/TCI.tif'
+url = f'/vsicurl/https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/43/S/DT/{year}/{month:02d}/{SCENE}/TCI.tif'
 with rasterio.Env(AWS_NO_SIGN_REQUEST='YES', GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR'):
 	with rasterio.open(url) as src:
 		ux, uy = transform('EPSG:4326', src.crs, lon.ravel().tolist(), lat.ravel().tolist())

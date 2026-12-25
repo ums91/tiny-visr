@@ -16,9 +16,9 @@ from PIL import Image, ImageFilter
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 UA = 'tiny-blr/0.1 (personal prototype; local use)'  # as src/config.mjs
-ORIGIN = (13.1983, 77.7065)  # as public/shared/geo.js
+ORIGIN = (33.9877778, 74.7744444)  # as public/shared/geo.js
 BASE = 'https://dataforgood-fb-data.s3.amazonaws.com/forests/v1/alsgedi_global_v6_float'
-TILES = ['123303312', '123303310']  # the two that hold the map (found in the set's tiles.geojson)
+TILES = ['123103210']  # the two that hold the map (found in the set's tiles.geojson)
 REACH_M = 1500  # as public/props.js
 MIN_H = 3
 APART_M = 4
@@ -28,7 +28,14 @@ CROWN_MAX_M = 9
 KY = 6378137 * math.pi / 180
 KX = KY * math.cos(ORIGIN[0] * math.pi / 180)
 airport = json.load(open(os.path.join(ROOT, 'data/airport.json')))
-pts = [p for poly in airport['airfield'] for p in poly] or [p for r in airport['runways'] for p in r['line']]
+pts = []
+for runway in airport['runways']:
+    for threshold in runway.get('thresholds', {}).values():
+        lat = threshold['latitude']
+        lon = threshold['longitude']
+        pts.append(((lon - ORIGIN[1]) * KX, (lat - ORIGIN[0]) * KY))
+if not pts:
+    raise ValueError('No runway threshold coordinates found in airport.json')
 x0, y0 = min(p[0] for p in pts) - REACH_M, min(p[1] for p in pts) - REACH_M
 x1, y1 = max(p[0] for p in pts) + REACH_M, max(p[1] for p in pts) + REACH_M
 w, h = int(x1 - x0), int(y1 - y0)  # a metre a pixel, north up

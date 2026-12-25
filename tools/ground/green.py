@@ -16,14 +16,15 @@ from PIL import Image
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 UA = 'tiny-blr/0.1 (personal prototype; local use)'  # as src/config.mjs
-ORIGIN = (13.1983, 77.7065)  # as public/shared/geo.js
+ORIGIN = (33.9877778, 74.7744444)  # as public/shared/geo.js
 EXTENT = (-4300, -3500, 5100, 5500)  # map metres, as sentinel.py
-TILE = '43PGQ'
+TILE = '43SDT'
 MONTHS = 12
 MAX_CLOUD = 10  # per cent of the whole scene
 PER_MONTH = 2  # at most this many scenes from one month, the clearest
-# Bengaluru's rain comes from June to November; the rest of the year is dry.
-WET = {6, 7, 8, 9, 10, 11}
+# Srinagar: spring rainfall and summer growing season;
+# winter months are cold, with snowfall.
+WET = {3, 4, 5, 6}
 # Scene classification values that are not ground: no data, saturated, cloud shadow, cloud (medium, high), cirrus.
 NOT_GROUND = [0, 1, 3, 8, 9, 10]
 BOA_OFFSET = 1000
@@ -95,7 +96,7 @@ with np.errstate(all='ignore'):
 # ESA WorldCover 2021 (CC BY 4.0): the class of each 10 m.
 cover = os.path.join(KEEP, 'worldcover.npy')
 if fresh or not os.path.exists(cover):
-	np.save(cover, window('https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N12E075_Map.tif'))
+	np.save(cover, window('https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N33E072_Map.tif'))
 wc = np.load(cover)
 Image.fromarray(wc.astype(np.uint8)).save(os.path.join(OUT, 'worldcover.png'), optimize=True)
 names = {10: 'trees', 20: 'shrub', 30: 'grass', 40: 'crop', 50: 'built', 60: 'bare', 80: 'water', 90: 'wetland'}

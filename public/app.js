@@ -23,6 +23,7 @@ import { getJson, createPoller } from './shared/net.js'
 import { gestures } from './shared/gestures.js'
 import { ATC_TOWER, FIRE_STATION } from './shared/landmarks.js'
 const $ = (id) => document.getElementById(id)
+const countVisit = () => {}
 
 /**
  * Aircraft are drawn this many seconds behind real time (the server says how many). The server never changes what
